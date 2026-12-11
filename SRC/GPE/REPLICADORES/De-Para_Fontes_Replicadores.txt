@@ -1,0 +1,20 @@
+REPLICADORES SIGAGPE - DE-PARA DOS FONTES
+Padrão de nomenclatura: CIGPEP02 a CIGPEP10
+
+1) FONTES
+--------------------------------------------------------------------------------------------
+Fonte antigo     Fonte novo       Funcao do menu    Rotina
+--------------------------------------------------------------------------------------------
+AUT3GP40.PRW     CIGPEP02.PRW     U_CIGPEP02        Replicador Em Fila    - Verbas
+AUT4GP40.PRW     CIGPEP03.PRW     U_CIGPEP03        Replicador Nova Filial - Verbas
+(novo)           CIGPEP04.PRW     (nao vai no menu) Funcoes comuns de Verbas (usado por CIGPEP02 e CIGPEP03)
+AUT3GP80.PRW     CIGPEP05.PRW     U_CIGPEP05        Replicador Em Fila    - Turnos de Trabalho
+AUT4GP80.PRW     CIGPEP06.PRW     U_CIGPEP06        Replicador Nova Filial - Turnos de Trabalho
+AUT3PN80.PRW     CIGPEP07.PRW     U_CIGPEP07        Replicador Em Fila    - Horario de Trabalho
+AUT4PN80.PRW     CIGPEP08.PRW     U_CIGPEP08        Replicador Nova Filial - Horario de Trabalho
+AUT3G400.PRW     CIGPEP09.PRW     U_CIGPEP09        Replicador Em Fila    - Periodos
+AUT4G400.PRW     CIGPEP10.PRW     U_CIGPEP10        Replicador Nova Filial - Periodos
+--------------------------------------------------------------------------------------------
+
+
+

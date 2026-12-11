@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replicadores SIGAGPE</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#ffffff; --ink:#1d2430; --muted:#5b6575; --line:#e3e7ee;
+  --brand:#1f5fa8; --brand-soft:#e8f0fa; --ok:#1d7a4a; --ok-soft:#e6f4ec;
+  --warn:#9a5b00; --warn-soft:#fdf2e1; --bad:#a8322b; --bad-soft:#fbe9e7;
+  --code:#f1f3f6;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12161c; --card:#1a2029; --ink:#e6eaf0; --muted:#9aa5b5; --line:#2a3240;
+    --brand:#6aa6ec; --brand-soft:#1c2b3e; --ok:#5cc28a; --ok-soft:#173225;
+    --warn:#e3a84a; --warn-soft:#33281a; --bad:#ec7a70; --bad-soft:#3a1f1d; --code:#222a35;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12161c; --card:#1a2029; --ink:#e6eaf0; --muted:#9aa5b5; --line:#2a3240;
+  --brand:#6aa6ec; --brand-soft:#1c2b3e; --ok:#5cc28a; --ok-soft:#173225;
+  --warn:#e3a84a; --warn-soft:#33281a; --bad:#ec7a70; --bad-soft:#3a1f1d; --code:#222a35;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+header{background:var(--brand);color:#fff;padding:36px 16px 28px}
+header .in,main,nav .in{max-width:1080px;margin:0 auto}
+header h1{margin:0 0 6px;font-size:28px;font-weight:650;letter-spacing:.2px}
+header p{margin:0;opacity:.92}
+nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+nav .in{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px}
+nav a{color:var(--brand);text-decoration:none;font-weight:600;font-size:14px;padding:6px 10px;border-radius:8px}
+nav a:hover{background:var(--brand-soft)}
+main{padding:24px 16px 56px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;margin:0 0 22px}
+h2{margin:0 0 4px;font-size:22px}
+h3{margin:22px 0 8px;font-size:16px;color:var(--brand)}
+.sub{color:var(--muted);margin:0 0 16px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.pill{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.box h4{margin:0 0 6px;font-size:14.5px}
+.box p{margin:0;color:var(--muted);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:650}
+.tw{overflow-x:auto}
+code{background:var(--code);padding:1px 6px;border-radius:5px;font-size:13px;font-family:Consolas,"Cascadia Mono",monospace}
+ul{margin:6px 0 0;padding-left:20px}
+li{margin:4px 0}
+.note{border-left:4px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:8px;margin:14px 0 0;font-size:14px}
+.note.info{border-color:var(--brand);background:var(--brand-soft)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.step{background:var(--brand-soft);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:14px}
+.arrow{color:var(--muted)}
+footer{max-width:1080px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:13px}
+@media (max-width:600px){section{padding:18px}header h1{font-size:23px}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>Replicadores SIGAGPE</h1>
+  <p>Verbas, Turnos de Trabalho, Horário de Trabalho e Períodos: o que cada rotina faz e quais regras segue.</p>
+</div></header>
+
+<nav><div class="in">
+  <a href="#geral">Visão geral</a>
+  <a href="#verbas">Verbas</a>
+  <a href="#turnos">Turnos</a>
+  <a href="#horarios">Horários</a>
+  <a href="#periodos">Períodos</a>
+  <a href="#resumo">Resumo da tela</a>
+  <a href="#tecnico">Fontes e instalação</a>
+</div></nav>
+
+<main>
+
+<section id="geral">
+  <h2>Visão geral</h2>
+  <p class="sub">Todos os replicadores seguem o mesmo princípio: a filial <strong>000101</strong> é sempre a origem e a referência correta.</p>
+  <div class="grid">
+    <div class="box"><h4>Origem única</h4><p>Os dados são lidos da filial definida no parâmetro <code>MV_FILREPL</code> (hoje 0001 / 000101) e copiados para as demais.</p></div>
+    <div class="box"><h4>Em Fila</h4><p>Uso no dia a dia. Leva para as filiais o que foi <strong>marcado</strong> na 000101: inclui o que falta e corrige o que está diferente.</p></div>
+    <div class="box"><h4>Nova Filial</h4><p>Uso ao cadastrar uma filial. Copia tudo o que falta, <strong>sem precisar marcar</strong>, e não altera o que já existe.</p></div>
+    <div class="box"><h4>Somente a filial</h4><p>Toda rotina pergunta a filial de destino. Em branco = todas. Informada = só ela (ideal para testes).</p></div>
+  </div>
+
+  <h3>Como funciona a fila (Em Fila)</h3>
+  <div class="flow">
+    <span class="step">Alterar na 000101</span><span class="arrow">→</span>
+    <span class="step">Marcar Replicador / Integra? = Sim</span><span class="arrow">→</span>
+    <span class="step">Rodar o Em Fila</span><span class="arrow">→</span>
+    <span class="step">Conferir o resumo</span>
+  </div>
+  <ul>
+    <li>Quando todas as filiais ficam iguais à 000101, o campo volta sozinho para <strong>Não</strong>: é o sinal de que deu certo.</li>
+    <li>Se alguma filial tiver problema, o campo continua <strong>Sim</strong> e o resumo mostra o motivo. Basta corrigir e rodar de novo.</li>
+    <li>Rodando para uma filial só, a marcação continua <strong>Sim</strong>, para levar depois às demais.</li>
+  </ul>
+
+  <h3>Ordem recomendada para uma filial nova</h3>
+  <div class="flow">
+    <span class="step">1. Cadastrar a filial</span><span class="arrow">→</span>
+    <span class="step">2. Turnos</span><span class="arrow">→</span>
+    <span class="step">3. Horário de Trabalho</span><span class="arrow">→</span>
+    <span class="step">4. Processos</span><span class="arrow">→</span>
+    <span class="step">5. Períodos</span><span class="arrow">→</span>
+    <span class="step">6. Verbas</span>
+  </div>
+  <p class="sub" style="margin-top:8px">Horários dependem dos Turnos e Períodos dependem dos Processos. Centro de Custo e Funções seguem os replicadores já existentes.</p>
+</section>
+
+<section id="verbas">
+  <h2>Verbas</h2>
+  <p class="sub">Cadastro de Verbas (tabela SRV), gravado pela rotina padrão de Verbas, com envio ao TAF.</p>
+  <div class="pills"><span class="pill">Em Fila: U_CIGPEP02</span><span class="pill">Nova Filial: U_CIGPEP03</span><span class="pill">Funções comuns: CIGPEP04</span><span class="pill">Marcação: campo Replicador (aba Outros)</span></div>
+
+  <h3>O que faz</h3>
+  <ul>
+    <li><strong>Em Fila:</strong> leva as verbas marcadas com Replicador = Sim para as filiais. Inclui onde não existem e corrige onde estão diferentes.</li>
+    <li><strong>Nova Filial:</strong> com a filial em branco, atende só filiais <strong>sem nenhuma verba</strong> (filiais novas). Com a filial informada, inclui somente as verbas que faltam nela. Não olha o campo Replicador e não altera verbas existentes.</li>
+  </ul>
+
+  <h3>Vigência do eSocial</h3>
+  <ul>
+    <li>O mês de vigência (AAAAMM) é pedido <strong>uma única vez</strong> e vale para todas as verbas e filiais da execução.</li>
+    <li>O S-1010 é gerado no TAF da mesma forma que pela tela de Verbas: na inclusão da verba ou quando muda um campo do eSocial (natureza, incidências, descrição detalhada). A transmissão ao governo continua sendo feita pelo TAF.</li>
+  </ul>
+
+  <h3>Regras de cópia</h3>
+  <div class="tw"><table>
+    <tr><th>Situação</th><th>O que acontece</th></tr>
+    <tr><td>Campos da verba</td><td>Todos os campos do cadastro são copiados e, depois de gravar, conferidos com a 000101.</td></tr>
+    <tr><td>Campo do eSocial ou do cálculo recusado (natureza, incidências, Id de Cálculo, tipo)</td><td>A verba <strong>não é gravada</strong> naquela filial, para não enviar ao TAF uma verba incompleta.</td></tr>
+    <tr><td>Outro campo recusado</td><td>O restante é gravado e o campo aparece como <strong>pendência</strong>, com o motivo.</td></tr>
+    <tr><td>Campo que aponta para outra verba (Vb Fer Mes, Vb Fer Mes A, dissídio, etc.) e ela não existe na filial</td><td>O campo fica de fora e aparece como pendência. Rodando de novo depois que a verba existir, ele é completado.</td></tr>
+    <tr><td>Campo que aponta para uma verba que não existe nem na 000101</td><td>Ignorado (cadastro inválido na origem). Não vira pendência.</td></tr>
+    <tr><td>HE Comissão e Impr. Verba bloqueados pelo Protheus</td><td>Copiados quando o Protheus permite. Quando bloqueados, a diferença não vira pendência.</td></tr>
+    <tr><td>Verba de Id 0006/0007 com mudança no campo IR</td><td>Não é alterada pelo replicador: deve ser alterada pela tela de Verbas da filial.</td></tr>
+  </table></div>
+
+  <div class="note"><strong>Cadastros que impedem a cópia</strong> (ajuste na 000101):
+    <ul>
+      <li>Natureza <strong>1016 (férias)</strong> sem Vb Fer Mes e Vb Fer Mes A: o Protheus pede confirmação e a verba não é gravada. Verbas 093, 097, 154 e 442.</li>
+      <li>Natureza que não existe na tabela do eSocial (ex.: 1889, verba 092).</li>
+      <li>Duas verbas com o mesmo Id de Cálculo na 000101 (0054: 418 e 457; 1854: 782 e 905).</li>
+    </ul>
+  </div>
+</section>
+
+<section id="turnos">
+  <h2>Turnos de Trabalho</h2>
+  <p class="sub">Cadastro de Turnos (tabela SR6), gravado pela rotina padrão de Turnos.</p>
+  <div class="pills"><span class="pill">Em Fila: U_CIGPEP05</span><span class="pill">Nova Filial: U_CIGPEP06</span><span class="pill">Marcação: campo Replicador</span></div>
+  <h3>O que faz</h3>
+  <ul>
+    <li><strong>Em Fila:</strong> leva os turnos marcados da 000101 para os demais grupos de filiais. Inclui o turno que falta e altera o que está diferente.</li>
+    <li><strong>Nova Filial:</strong> inclui os turnos da 000101 que ainda não existem no destino, comparando pelo código. Não altera os existentes.</li>
+  </ul>
+  <h3>Regras</h3>
+  <ul>
+    <li>Grava uma vez por grupo de filiais (o cadastro de Turnos é compartilhado pelo grupo).</li>
+    <li>Só grava o que está diferente; depois confere com a 000101.</li>
+    <li>Erros da rotina padrão aparecem no resumo, com o turno e as filiais.</li>
+    <li>A fila só considera turnos marcados na 000101.</li>
+  </ul>
+</section>
+
+<section id="horarios">
+  <h2>Horário de Trabalho</h2>
+  <p class="sub">Tabela de horário padrão (tabela SPJ).</p>
+  <div class="pills"><span class="pill">Em Fila: U_CIGPEP07</span><span class="pill">Nova Filial: U_CIGPEP08</span><span class="pill">Marcação: campo Replicador</span></div>
+  <h3>O que faz</h3>
+  <ul>
+    <li><strong>Em Fila:</strong> leva os horários dos turnos marcados para os demais grupos de filiais. Inclui os dias que faltam e corrige os diferentes.</li>
+    <li><strong>Nova Filial:</strong> inclui os dias que ainda não existem no destino. Não altera os existentes.</li>
+  </ul>
+  <h3>Regras</h3>
+  <ul>
+    <li>Cada dia é copiado pelo <strong>turno + semana + dia</strong>, com todos os campos iguais à 000101 (tipo do dia, entradas, saídas, intervalos, horas extras).</li>
+    <li>O turno precisa existir no destino; se não existir, o resumo orienta a replicar antes os Turnos.</li>
+    <li>Cada filial é gravada por inteiro ou nada.</li>
+    <li>Se o parâmetro <code>MV_TSREP</code> (integração com relógio TSA) estiver ativo, o resumo avisa que essa integração não é feita pela rotina.</li>
+  </ul>
+</section>
+
+<section id="periodos">
+  <h2>Períodos</h2>
+  <p class="sub">Calendário de Períodos: cabeçalho (RFQ), roteiros (RCH) e calendário (RCF e RCG).</p>
+  <div class="pills"><span class="pill">Em Fila: U_CIGPEP09</span><span class="pill">Nova Filial: U_CIGPEP10</span><span class="pill">Marcação: campo Integra?</span></div>
+  <h3>O que faz</h3>
+  <ul>
+    <li><strong>Em Fila:</strong> leva os períodos marcados com Integra? = Sim na 000101 para as demais filiais, com o período completo: cabeçalho, todos os roteiros (FOL, ADI, FER, RES, VTR, VEX, VAL, PLA, 131...) e calendário.</li>
+    <li><strong>Nova Filial:</strong> com a filial em branco, atende só filiais <strong>sem nenhum período</strong>, copiando todos os períodos em aberto. Com a filial informada, inclui somente o que falta nela.</li>
+  </ul>
+  <h3>Regras</h3>
+  <div class="tw"><table>
+    <tr><th>Situação</th><th>O que acontece</th></tr>
+    <tr><td>Período fechado no destino</td><td>Não é alterado.</td></tr>
+    <tr><td>Roteiro fechado no destino</td><td>Não é alterado.</td></tr>
+    <tr><td>Período ou roteiro fechado na origem</td><td>Não é copiado.</td></tr>
+    <tr><td>Período ativo</td><td>Se o destino já tem outro período ativo para o mesmo processo e roteiro, o copiado entra como não ativo, para não ficarem dois ativos.</td></tr>
+    <tr><td>Calendário diferente da 000101</td><td>É substituído pelo da 000101.</td></tr>
+    <tr><td>Processo não existe no destino</td><td>O período não é copiado e o resumo orienta a replicar antes os Processos.</td></tr>
+  </table></div>
+  <div class="note info">O cadastro de Períodos é por filial: o Em Fila com a filial em branco passa por todas as filiais (não por grupo).</div>
+</section>
+
+<section id="resumo">
+  <h2>Como ler o resumo</h2>
+  <p class="sub">Todas as rotinas mostram um resumo ao final. Tire um print antes de fechar: a tela não fica salva.</p>
+  <div class="tw"><table>
+    <tr><th>Indicador</th><th>Significado</th></tr>
+    <tr><td><span class="pill ok">Atualizadas</span></td><td>O que foi incluído ou corrigido e conferido com a 000101.</td></tr>
+    <tr><td><span class="pill">Já estavam corretas</span></td><td>Já estava igual à 000101; nada foi gravado.</td></tr>
+    <tr><td><span class="pill warn">Com pendência</span></td><td>Gravado, mas algum campo ficou de fora. O motivo aparece logo abaixo (Verbas).</td></tr>
+    <tr><td><span class="pill warn">Não atualizadas / Com problema</span></td><td>Não gravado naquela filial. O motivo, os itens e as filiais aparecem em "O que precisa de atenção".</td></tr>
+  </table></div>
+  <p class="sub" style="margin-top:10px">Os campos aparecem com o nome da tela, a aba e o código técnico, por exemplo: <em>Vb Fer Mes (aba eSocial, campo RV_FERXML)</em>.</p>
+</section>
+
+<section id="tecnico">
+  <h2>Fontes e instalação</h2>
+  <div class="tw"><table>
+    <tr><th>Fonte</th><th>Função do menu</th><th>Rotina</th><th>Antes</th></tr>
+    <tr><td>CIGPEP02</td><td><code>U_CIGPEP02</code></td><td>Verbas – Em Fila</td><td>AUT3GP40</td></tr>
+    <tr><td>CIGPEP03</td><td><code>U_CIGPEP03</code></td><td>Verbas – Nova Filial</td><td>AUT4GP40</td></tr>
+    <tr><td>CIGPEP04</td><td>(não vai no menu)</td><td>Verbas – funções comuns</td><td>novo</td></tr>
+    <tr><td>CIGPEP05</td><td><code>U_CIGPEP05</code></td><td>Turnos – Em Fila</td><td>AUT3GP80</td></tr>
+    <tr><td>CIGPEP06</td><td><code>U_CIGPEP06</code></td><td>Turnos – Nova Filial</td><td>AUT4GP80</td></tr>
+    <tr><td>CIGPEP07</td><td><code>U_CIGPEP07</code></td><td>Horário – Em Fila</td><td>AUT3PN80</td></tr>
+    <tr><td>CIGPEP08</td><td><code>U_CIGPEP08</code></td><td>Horário – Nova Filial</td><td>AUT4PN80</td></tr>
+    <tr><td>CIGPEP09</td><td><code>U_CIGPEP09</code></td><td>Períodos – Em Fila</td><td>AUT3G400</td></tr>
+    <tr><td>CIGPEP10</td><td><code>U_CIGPEP10</code></td><td>Períodos – Nova Filial</td><td>AUT4G400</td></tr>
+  </table></div>
+  <h3>Instalação</h3>
+  <ul>
+    <li>Compilar juntos os fontes de cada assunto: Verbas (02, 03, 04), Turnos (05, 06), Horário (07, 08) e Períodos (09, 10).</li>
+    <li>Atualizar o menu Replicadores (Em Fila e Nova Filial) com as funções acima.</li>
+    <li>Remover do RPO os fontes antigos, para não existirem duas versões da mesma rotina.</li>
+    <li>AUT3REPL e AUT4REPL ("Todas as Tabelas") devem ser desativados, conforme definido.</li>
+  </ul>
+  <div class="note info">Não fazem parte deste pacote e mantêm o nome atual: Centro de Custo (AUT3CT30 / AUT4CT30), Funções (AUT3GP30 / AUT4GP30) e Processos – Nova Filial (AUT4G420).</div>
+</section>
+
+</main>
+<footer>Replicadores SIGAGPE · Documentação das rotinas · Dezembro/2026</footer>
+</body>
+</html>
