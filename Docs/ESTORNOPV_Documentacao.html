@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESTORNOPV - Documentação da API de Estornos</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1f2933; --muted: #5f6b7a;
+    --border: #dde2e8; --accent: #1d4ed8; --accent-soft: #e8eefc;
+    --ok: #15803d; --ok-soft: #e7f6ec; --warn: #b45309; --warn-soft: #fdf3e2;
+    --err: #b91c1c; --err-soft: #fdecec; --code-bg: #0f172a; --code-text: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; font-size: 15px; }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 28px 40px 22px; }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; color: var(--muted); }
+  .layout { display: flex; max-width: 1280px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: flex-start; width: 230px; padding: 24px 16px 24px 24px; flex-shrink: 0; }
+  nav a { display: block; color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; }
+  nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  main { flex: 1; padding: 24px 40px 60px 16px; min-width: 0; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 22px 26px; margin-bottom: 22px; }
+  h2 { margin: 0 0 14px; font-size: 19px; }
+  h3 { margin: 22px 0 8px; font-size: 16px; }
+  p { margin: 8px 0; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); color: var(--code-text); padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.5; margin: 10px 0; }
+  pre code { background: none; padding: 0; color: inherit; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; }
+  th, td { border-bottom: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #f1f4f8; font-weight: 600; white-space: nowrap; }
+  td.mono, th.mono { font-family: Consolas, "Courier New", monospace; font-size: 13px; white-space: nowrap; }
+  td.num { text-align: right; white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 14px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .post { background: var(--accent-soft); color: var(--accent); }
+  .s2 { background: var(--ok-soft); color: var(--ok); }
+  .s4 { background: var(--warn-soft); color: var(--warn); }
+  .s5 { background: var(--err-soft); color: var(--err); }
+  .note { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  .alert { border-left: 4px solid var(--warn); background: var(--warn-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  ol.flow { padding-left: 20px; margin: 8px 0; }
+  ol.flow li { margin: 5px 0; }
+  @media (max-width: 860px) { nav { display: none; } main { padding: 16px; } header { padding: 20px 16px; } }
+  @media print { nav { display: none; } body { background: #fff; } section { border: none; padding: 0; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ESTORNOPV — API de recebimento de estornos</h1>
+  <p>Integração Ecuro → Protheus · Fonte <code>ESTORNOPV.prw</code> · Tabelas <code>ZE1</code> e <code>ZE2</code></p>
+</header>
+
+<div class="layout">
+<nav>
+  <a href="#visao">Visão geral</a>
+  <a href="#requisicao">Requisição (JSON)</a>
+  <a href="#processamento">Como é processado</a>
+  <a href="#tratamentos">Tratamentos dos dados</a>
+  <a href="#respostas">Respostas</a>
+  <a href="#ze1">Tabela ZE1</a>
+  <a href="#ze2">Tabela ZE2</a>
+  <a href="#indices">Índices</a>
+  <a href="#teste">Teste no Postman</a>
+</nav>
+
+<main>
+
+<section id="visao">
+  <h2>Visão geral</h2>
+  <p>O Ecuro envia um evento de estorno, um JSON por estorno, para o REST do Protheus. A API valida o conteúdo e grava os dados em duas tabelas customizadas:</p>
+  <table>
+    <tr><th>Tabela</th><th>Conteúdo</th><th>Registros por estorno</th></tr>
+    <tr><td class="mono">ZE1</td><td>Cabeçalho do estorno: dados gerais, valores, forma de devolução, cliente e referências</td><td>1</td></tr>
+    <tr><td class="mono">ZE2</td><td>Itens do estorno, um registro para cada item da lista <code>itens</code></td><td>1 ou mais</td></tr>
+  </table>
+  <p>As duas tabelas são ligadas pelo campo <code>NUMCTR</code>, que recebe o <code>numctrl</code> do JSON.</p>
+</section>
+
+<section id="requisicao">
+  <h2>Requisição (JSON)</h2>
+  <p>Exemplo do corpo enviado pelo Ecuro:</p>
+<pre><code>{
+  "numctrl": "&lt;id do registro de estorno&gt;",
+  "numctrl_origem": "&lt;numctrl da venda tipo 1&gt;",
+  "numctrl_estorno_revertido": null,
+  "cnpj_clinica": "34835121000175",
+  "operacao": "ESTORNO",
+  "tipo_lancamento": "ESTORNO",
+  "data_estorno": "29/10/2026 14:32:10",
+  "data_pagamento_original": "05/10/2026 09:12:44",
+  "valor_estornado": 150.00,
+  "valor_original_item": 150.00,
+  "valor_original_lote": 250.00,
+  "estorno_parcial": false,
+  "forma_pagamento_original": "Cartão de débito",
+  "forma_devolucao": { "codigo": 34, "descricao": "Pix" },
+  "motivo": "Paciente desistiu do tratamento",
+  "usuario": "Maria Aparecida Souza",
+  "cliente": {
+    "id_cliente": "...",
+    "cpf_cnpj": "...",
+    "nome_completo": "...",
+    "nome_abreviado": "..."
+  },
+  "itens": [
+    {
+      "id_item": "&lt;id_item da venda tipo 1&gt;",
+      "operacao": "E",
+      "produto": "SEORT0102",
+      "valor": 150.00,
+      "descricao": "Ortodontia"
+    }
+  ],
+  "referencias": {
+    "id_pagamento": "&lt;id do pagamento&gt;",
+    "id_pagamento_raiz": "&lt;id do pagamento da venda&gt;"
+  }
+}</code></pre>
+
+  <h3>Campos obrigatórios</h3>
+  <table>
+    <tr><th>Campo</th><th>Regra</th></tr>
+    <tr><td class="mono">numctrl</td><td>Não pode vir vazio nem <code>null</code></td></tr>
+    <tr><td class="mono">itens</td><td>Precisa ser uma lista com pelo menos um item</td></tr>
+  </table>
+  <p>Os demais campos são opcionais. Quando um campo vem vazio, <code>null</code> ou não é enviado, o campo correspondente na tabela fica em branco (texto), zerado (número) ou sem data. Isso não gera erro.</p>
+</section>
+
+<section id="processamento">
+  <h2>Como é processado</h2>
+  <ol class="flow">
+    <li>O corpo recebido é registrado no <code>console.log</code> do AppServer, com a tag <code>[ESTORNOPV]</code>.</li>
+    <li>O texto é convertido de UTF-8 para que os acentos sejam gravados corretamente.</li>
+    <li>O JSON é validado. Se for inválido, retorna <b>400</b>.</li>
+    <li>Os campos obrigatórios <code>numctrl</code> e <code>itens</code> são conferidos. Se faltar algum, retorna <b>400</b>.</li>
+    <li><b>Duplicidade:</b> se já existir um registro na ZE1 com a mesma filial e o mesmo <code>numctrl</code>, nada é gravado e a resposta é <b>200</b> com status <code>duplicado</code>. Assim, um reenvio do Ecuro não gera registro repetido.</li>
+    <li>O cabeçalho (ZE1) e os itens (ZE2) são gravados em <b>uma única transação</b>. Se ocorrer qualquer erro, nada fica gravado e a resposta é <b>500</b>.</li>
+    <li>Se a gravação der certo, retorna <b>201</b> com status <code>gravado</code>.</li>
+  </ol>
+</section>
+
+<section id="tratamentos">
+  <h2>Tratamentos dos dados</h2>
+  <table>
+    <tr><th>Dado</th><th>Tratamento</th><th>Exemplo</th></tr>
+    <tr>
+      <td><b>Data e hora</b><br><code>data_estorno</code><br><code>data_pagamento_original</code></td>
+      <td>O texto <code>dd/mm/aaaa hh:mm:ss</code> é separado em dois campos: a data vai para um campo Data (D) e a hora para um campo texto. A conversão é feita por posição (<code>SToD</code>), sem depender da configuração de data do servidor.</td>
+      <td><code>"29/10/2026 14:32:10"</code><br>→ <code>ZE1_DTESTO</code> = 29/10/2026<br>→ <code>ZE1_HRESTO</code> = <code>14:32:10</code></td>
+    </tr>
+    <tr>
+      <td><b>CNPJ / CPF</b><br><code>cnpj_clinica</code><br><code>cliente.cpf_cnpj</code></td>
+      <td>São gravados apenas os dígitos. Ponto, barra, traço, espaço e qualquer outro caractere são removidos. O valor continua sendo texto, o que preserva os zeros à esquerda.</td>
+      <td><code>"34.835.121/0001-75"</code><br>→ <code>34835121000175</code></td>
+    </tr>
+    <tr>
+      <td><b>Motivo</b><br><code>motivo</code></td>
+      <td>Os primeiros 254 caracteres vão para <code>ZE1_MOTIVO</code> e o restante (a partir do 255º) vai para <code>ZE1_MOTIV2</code>. Até 254 caracteres, o <code>MOTIV2</code> fica em branco.</td>
+      <td>Texto com 300 caracteres<br>→ <code>MOTIVO</code> = 1 a 254<br>→ <code>MOTIV2</code> = 255 a 300</td>
+    </tr>
+    <tr>
+      <td><b>Forma de devolução</b><br><code>forma_devolucao</code></td>
+      <td>O objeto é separado em código e descrição. O código chega como número e é gravado como texto.</td>
+      <td><code>{"codigo": 34, "descricao": "Pix"}</code><br>→ <code>ZE1_CODDEV</code> = <code>34</code><br>→ <code>ZE1_DESDEV</code> = <code>Pix</code></td>
+    </tr>
+    <tr>
+      <td><b>Estorno parcial</b><br><code>estorno_parcial</code></td>
+      <td>Valores lógicos são gravados como <code>S</code> (true) ou <code>N</code> (false).</td>
+      <td><code>false</code> → <code>N</code></td>
+    </tr>
+    <tr>
+      <td><b>Valores</b></td>
+      <td>São gravados como número com 2 casas decimais. Se vierem como texto, a vírgula é aceita como separador decimal.</td>
+      <td><code>150.00</code> → 150,00</td>
+    </tr>
+    <tr>
+      <td><b>Item</b><br><code>ZE2_ITEM</code></td>
+      <td>Sequência numérica do item, na ordem em que vem na lista <code>itens</code>.</td>
+      <td>1º item → <code>1</code>, 2º item → <code>2</code></td>
+    </tr>
+    <tr>
+      <td><b>Controle</b></td>
+      <td>A data e a hora em que o registro foi gravado no Protheus ficam em <code>ZE1_DTINC</code> e <code>ZE1_HRINC</code>.</td>
+      <td></td>
+    </tr>
+  </table>
+</section>
+
+<section id="respostas">
+  <h2>Respostas</h2>
+  <table>
+    <tr><th>HTTP</th><th>Status</th><th>Quando ocorre</th></tr>
+    <tr><td><span class="badge s2">201</span></td><td class="mono">gravado</td><td>Estorno gravado com sucesso</td></tr>
+    <tr><td><span class="badge s2">200</span></td><td class="mono">duplicado</td><td>O <code>numctrl</code> já foi recebido antes; nada foi gravado</td></tr>
+    <tr><td><span class="badge s4">400</span></td><td>—</td><td>JSON inválido, ou falta <code>numctrl</code> ou <code>itens</code></td></tr>
+    <tr><td><span class="badge s4">401</span></td><td>—</td><td>Usuário ou senha do Basic Auth inválidos (tratado pelo próprio REST do Protheus)</td></tr>
+    <tr><td><span class="badge s5">500</span></td><td>—</td><td>Erro ao gravar nas tabelas; a transação é desfeita</td></tr>
+  </table>
+
+  <h3>Sucesso (201)</h3>
+<pre><code>{
+  "status": "gravado",
+  "numctrl": "EST000123",
+  "mensagem": "Estorno gravado com sucesso"
+}</code></pre>
+
+  <h3>Duplicado (200)</h3>
+<pre><code>{
+  "status": "duplicado",
+  "numctrl": "EST000123",
+  "mensagem": "Estorno ja recebido anteriormente"
+}</code></pre>
+
+  <h3>Erro (400 / 500)</h3>
+  <p>Os erros são devolvidos pelo <code>SetRestFault</code> do Protheus, no formato:</p>
+<pre><code>{
+  "code": 400,
+  "message": "Campo obrigatorio nao informado: numctrl"
+}</code></pre>
+</section>
+
+<section id="ze1">
+  <h2>Tabela ZE1 — Cabeçalho do estorno</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Ord.</th><th class="mono">Campo</th><th>Tipo</th><th>Tam.</th><th>Dec.</th><th>Título</th><th>Descrição</th><th>Origem no JSON</th></tr>
+    <tr><td>01</td><td class="mono">ZE1_FILIAL</td><td>C</td><td class="num">6</td><td class="num">0</td><td>Filial</td><td>Filial do Sistema</td><td>Filial do ambiente REST</td></tr>
+    <tr><td>02</td><td class="mono">ZE1_NUMCTR</td><td>C</td><td class="num">50</td><td class="num">0</td><td>Id do regist</td><td>Id do registro de estorno</td><td class="mono">numctrl</td></tr>
+    <tr><td>03</td><td class="mono">ZE1_CTRORI</td><td>C</td><td class="num">50</td><td class="num">0</td><td>numl da vend</td><td>numctrl da venda (tipo 1)</td><td class="mono">numctrl_origem</td></tr>
+    <tr><td>04</td><td class="mono">ZE1_CTRREV</td><td>C</td><td class="num">50</td><td class="num">0</td><td>num revertid</td><td>numctrl do estorno revertido</td><td class="mono">numctrl_estorno_revertido</td></tr>
+    <tr><td>05</td><td class="mono">ZE1_CNPJ</td><td>C</td><td class="num">14</td><td class="num">0</td><td>CNPJ Clinica</td><td>CNPJ da clínica</td><td class="mono">cnpj_clinica</td></tr>
+    <tr><td>06</td><td class="mono">ZE1_OPERAC</td><td>C</td><td class="num">20</td><td class="num">0</td><td>Operacao</td><td>Operacao</td><td class="mono">operacao</td></tr>
+    <tr><td>07</td><td class="mono">ZE1_TPLANC</td><td>C</td><td class="num">30</td><td class="num">0</td><td>Tipo de lanc</td><td>Tipo de lancamento</td><td class="mono">tipo_lancamento</td></tr>
+    <tr><td>08</td><td class="mono">ZE1_DTESTO</td><td>D</td><td class="num">8</td><td class="num">0</td><td>Data de esto</td><td>Data de estorno</td><td class="mono">data_estorno</td></tr>
+    <tr><td>09</td><td class="mono">ZE1_HRESTO</td><td>C</td><td class="num">8</td><td class="num">0</td><td>Hora estorno</td><td>Hora estorno</td><td class="mono">data_estorno</td></tr>
+    <tr><td>10</td><td class="mono">ZE1_DTPGOR</td><td>D</td><td class="num">8</td><td class="num">0</td><td>Data do paga</td><td>Data do pagamento estornado</td><td class="mono">data_pagamento_original</td></tr>
+    <tr><td>11</td><td class="mono">ZE1_HRPGOR</td><td>C</td><td class="num">8</td><td class="num">0</td><td>Hora de esto</td><td>Hora de estorno do pagamento</td><td class="mono">data_pagamento_original</td></tr>
+    <tr><td>12</td><td class="mono">ZE1_VLREST</td><td>N</td><td class="num">15</td><td class="num">2</td><td>Valor estorn</td><td>Valor estornado</td><td class="mono">valor_estornado</td></tr>
+    <tr><td>13</td><td class="mono">ZE1_VLORIT</td><td>N</td><td class="num">15</td><td class="num">2</td><td>Valor Item</td><td>Valor Original Item</td><td class="mono">valor_original_item</td></tr>
+    <tr><td>14</td><td class="mono">ZE1_VLORLT</td><td>N</td><td class="num">15</td><td class="num">2</td><td>Valor Lote</td><td>Valor Original Lote</td><td class="mono">valor_original_lote</td></tr>
+    <tr><td>15</td><td class="mono">ZE1_PARCIA</td><td>C</td><td class="num">1</td><td class="num">0</td><td>Estorno Parc</td><td>Estorno Parcial (S/N)</td><td class="mono">estorno_parcial</td></tr>
+    <tr><td>16</td><td class="mono">ZE1_FPGORI</td><td>C</td><td class="num">30</td><td class="num">0</td><td>Forma de Pag</td><td>Forma de Pag Original</td><td class="mono">forma_pagamento_original</td></tr>
+    <tr><td>17</td><td class="mono">ZE1_CODDEV</td><td>C</td><td class="num">20</td><td class="num">0</td><td>Código Devol</td><td>Código Devolucao</td><td class="mono">forma_devolucao.codigo</td></tr>
+    <tr><td>18</td><td class="mono">ZE1_DESDEV</td><td>C</td><td class="num">20</td><td class="num">0</td><td>Descric Devo</td><td>Descric Devolucao</td><td class="mono">forma_devolucao.descricao</td></tr>
+    <tr><td>19</td><td class="mono">ZE1_MOTIVO</td><td>C</td><td class="num">254</td><td class="num">0</td><td>Motivo Devol</td><td>Motivo escrito no Ecuro</td><td class="mono">motivo</td></tr>
+    <tr><td>20</td><td class="mono">ZE1_MOTIV2</td><td>C</td><td class="num">254</td><td class="num">0</td><td>Motivo Devo2</td><td>Motivo escrito no Ecuro 2</td><td class="mono">motivo</td></tr>
+    <tr><td>21</td><td class="mono">ZE1_USUARI</td><td>C</td><td class="num">30</td><td class="num">0</td><td>Usuário esto</td><td>Usuário estorno no Ecuro</td><td class="mono">usuario</td></tr>
+    <tr><td>22</td><td class="mono">ZE1_IDCLI</td><td>C</td><td class="num">20</td><td class="num">0</td><td>Id Cliente</td><td>Id Cliente</td><td class="mono">cliente.id_cliente</td></tr>
+    <tr><td>23</td><td class="mono">ZE1_CGCCLI</td><td>C</td><td class="num">14</td><td class="num">0</td><td>CPF e CNPJ</td><td>CPF e CNPJ</td><td class="mono">cliente.cpf_cnpj</td></tr>
+    <tr><td>24</td><td class="mono">ZE1_NOMCLI</td><td>C</td><td class="num">60</td><td class="num">0</td><td>Nome Cliente</td><td>Nome Do Cliente</td><td class="mono">cliente.nome_completo</td></tr>
+    <tr><td>25</td><td class="mono">ZE1_NREDUZ</td><td>C</td><td class="num">50</td><td class="num">0</td><td>Nome Reduz</td><td>Nome Reduzido do Cliente</td><td class="mono">cliente.nome_abreviado</td></tr>
+    <tr><td>26</td><td class="mono">ZE1_IDPAG</td><td>C</td><td class="num">30</td><td class="num">0</td><td>Id do Pagame</td><td>Id do Pagamento</td><td class="mono">referencias.id_pagamento</td></tr>
+    <tr><td>27</td><td class="mono">ZE1_IDPAGR</td><td>C</td><td class="num">30</td><td class="num">0</td><td>Id Pag Raiz</td><td>Id Pagamento Raiz</td><td class="mono">referencias.id_pagamento_raiz</td></tr>
+    <tr><td>28</td><td class="mono">ZE1_DTINC</td><td>D</td><td class="num">8</td><td class="num">0</td><td>Data de Cada</td><td>Data de Cadastro</td><td>Data da gravação no Protheus</td></tr>
+    <tr><td>29</td><td class="mono">ZE1_HRINC</td><td>C</td><td class="num">12</td><td class="num">0</td><td>Hora de Cada</td><td>Hora de Cadastro</td><td>Hora da gravação no Protheus</td></tr>
+  </table>
+  </div>
+</section>
+
+<section id="ze2">
+  <h2>Tabela ZE2 — Itens do estorno</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Ord.</th><th class="mono">Campo</th><th>Tipo</th><th>Tam.</th><th>Dec.</th><th>Título</th><th>Descrição</th><th>Origem no JSON</th></tr>
+    <tr><td>01</td><td class="mono">ZE2_FILIAL</td><td>C</td><td class="num">6</td><td class="num">0</td><td>Filial</td><td>Filial do Sistema</td><td>Filial do ambiente REST</td></tr>
+    <tr><td>02</td><td class="mono">ZE2_NUMCTR</td><td>C</td><td class="num">50</td><td class="num">0</td><td>Id do regist</td><td>Id do registro</td><td class="mono">numctrl</td></tr>
+    <tr><td>03</td><td class="mono">ZE2_ITEM</td><td>N</td><td class="num">2</td><td class="num">0</td><td>Item</td><td>Numero Item</td><td>Sequência na lista <code>itens</code></td></tr>
+    <tr><td>04</td><td class="mono">ZE2_IDITEM</td><td>C</td><td class="num">20</td><td class="num">0</td><td>Id do Item</td><td>Id do Item</td><td class="mono">itens[].id_item</td></tr>
+    <tr><td>05</td><td class="mono">ZE2_OPERAC</td><td>C</td><td class="num">20</td><td class="num">0</td><td>Operacao</td><td>Operacao</td><td class="mono">itens[].operacao</td></tr>
+    <tr><td>06</td><td class="mono">ZE2_PRODUT</td><td>C</td><td class="num">50</td><td class="num">0</td><td>Cod Produto</td><td>Cod Produto</td><td class="mono">itens[].produto</td></tr>
+    <tr><td>07</td><td class="mono">ZE2_VALOR</td><td>N</td><td class="num">15</td><td class="num">2</td><td>Valor</td><td>Valor</td><td class="mono">itens[].valor</td></tr>
+    <tr><td>08</td><td class="mono">ZE2_DESCRI</td><td>C</td><td class="num">50</td><td class="num">0</td><td>Descricao</td><td>Descricao</td><td class="mono">itens[].descricao</td></tr>
+  </table>
+  </div>
+</section>
+
+<section id="indices">
+  <h2>Índices (SIX)</h2>
+  <table>
+    <tr><th>Tabela</th><th>Ordem</th><th>Chave</th><th>Uso</th></tr>
+    <tr><td class="mono">ZE1</td><td>1</td><td class="mono">ZE1_FILIAL+ZE1_NUMCTR</td><td>Busca do estorno e controle de duplicidade (obrigatório)</td></tr>
+    <tr><td class="mono">ZE2</td><td>1</td><td class="mono">ZE2_FILIAL+ZE2_NUMCTR+STR(ZE2_ITEM,2)</td><td>Itens de um estorno</td></tr>
+  </table>
+  <div class="note">O fonte usa o índice 1 da ZE1 (<code>DbSetOrder(1)</code>) para identificar estornos já recebidos. Esse índice precisa existir com essa chave.</div>
+</section>
+
+<section id="teste">
+  <h2>Teste no Postman</h2>
+  <ol class="flow">
+    <li>Método <b>POST</b>, URL <code>https://escritorio135422.protheus.cloudtotvs.com.br:4050/rest/ESTORNOPV</code>.</li>
+    <li>Na aba <b>Authorization</b>, escolha <i>Basic Auth</i> e informe o usuário e a senha do REST.</li>
+    <li>Na aba <b>Body</b>, escolha <i>raw</i> → <i>JSON</i> e cole o JSON de exemplo, trocando o <code>numctrl</code> por um valor único.</li>
+    <li>Envie. O retorno esperado é <b>201</b> com <code>"status": "gravado"</code>.</li>
+    <li>Envie de novo o mesmo JSON. O retorno deve ser <b>200</b> com <code>"status": "duplicado"</code>.</li>
+    <li>Confira os registros nas tabelas ZE1 e ZE2 e o log <code>[ESTORNOPV]</code> no <code>console.log</code> do AppServer.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>
