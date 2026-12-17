@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CIFINW04 - Documentação da API de Filiais</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1f2933; --muted: #5f6b7a;
+    --border: #dde2e8; --accent: #1d4ed8; --accent-soft: #e8eefc;
+    --ok: #15803d; --ok-soft: #e7f6ec; --warn: #b45309; --warn-soft: #fdf3e2;
+    --err: #b91c1c; --err-soft: #fdecec; --code-bg: #0f172a; --code-text: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; font-size: 15px; }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 28px 40px 22px; }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; color: var(--muted); }
+  .layout { display: flex; max-width: 1280px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: flex-start; width: 230px; padding: 24px 16px 24px 24px; flex-shrink: 0; }
+  nav a { display: block; color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; }
+  nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  main { flex: 1; padding: 24px 40px 60px 16px; min-width: 0; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 22px 26px; margin-bottom: 22px; }
+  h2 { margin: 0 0 14px; font-size: 19px; }
+  h3 { margin: 22px 0 8px; font-size: 16px; }
+  p { margin: 8px 0; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); color: var(--code-text); padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.5; margin: 10px 0; }
+  pre code { background: none; padding: 0; color: inherit; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; }
+  th, td { border-bottom: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #f1f4f8; font-weight: 600; white-space: nowrap; }
+  td.mono, th.mono { font-family: Consolas, "Courier New", monospace; font-size: 13px; white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 14px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .get { background: var(--ok-soft); color: var(--ok); }
+  .s2 { background: var(--ok-soft); color: var(--ok); }
+  .s4 { background: var(--warn-soft); color: var(--warn); }
+  .s5 { background: var(--err-soft); color: var(--err); }
+  .note { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  .alert { border-left: 4px solid var(--warn); background: var(--warn-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  ol.flow { padding-left: 20px; margin: 8px 0; }
+  ol.flow li { margin: 5px 0; }
+  @media (max-width: 860px) { nav { display: none; } main { padding: 16px; } header { padding: 20px 16px; } }
+  @media print { nav { display: none; } body { background: #fff; } section { border: none; padding: 0; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CIFINW04 — API de consulta de filiais</h1>
+  <p>Consulta Protheus → integração · Fonte <code>CIFINW04.prw</code> · Serviço <code>CIFILIAIS</code> · Tabela <code>SYS_COMPANY</code></p>
+</header>
+
+<div class="layout">
+<nav>
+  <a href="#visao">Visão geral</a>
+  <a href="#parametros">Parâmetros</a>
+  <a href="#exemplos">Exemplos de chamada</a>
+  <a href="#retorno">Retorno (JSON)</a>
+  <a href="#campos">Campos retornados</a>
+  <a href="#paginacao">Paginação</a>
+  <a href="#respostas">Respostas</a>
+  <a href="#sql">Query SQL equivalente</a>
+  <a href="#teste">Teste no Postman</a>
+</nav>
+
+<main>
+
+<section id="visao">
+  <h2>Visão geral</h2>
+  <p>A API devolve as filiais cadastradas no Protheus (tabela <code>SYS_COMPANY</code>), com código, nome, CNPJ, cidade e situação (ativa ou não). Os filtros por filial e por estado são opcionais, e o retorno é paginado.</p>
+  <div class="kv">
+    <div>Método</div><div><span class="badge get">GET</span></div>
+    <div>URL</div><div><code>https://escritorio135422.protheus.cloudtotvs.com.br:4050/rest/CIFILIAIS</code></div>
+    <div>Autenticação</div><div>Basic Auth (usuário e senha do REST do Protheus)</div>
+    <div>Body</div><div>Nenhum. Os filtros vão na query string.</div>
+    <div>Retorno</div><div><code>application/json</code>, UTF-8</div>
+  </div>
+  <div class="note">A lista não é fixa: a API lê direto a <code>SYS_COMPANY</code>. O escritório/administrativo, quando tiver filial própria, e as clínicas novas aparecem automaticamente assim que forem cadastrados no Configurador.</div>
+  <div class="note">A lista vem ordenada por grupo de empresa e código da filial. Registros excluídos da <code>SYS_COMPANY</code> (<code>D_E_L_E_T_ = '*'</code>) também são retornados, com <code>ativa = false</code>.</div>
+</section>
+
+<section id="parametros">
+  <h2>Parâmetros</h2>
+  <p>Todos os parâmetros são <b>opcionais</b>. Parâmetro não enviado, ou enviado vazio, não filtra.</p>
+  <table>
+    <tr><th>Parâmetro</th><th>Filtro / uso</th><th>Padrão</th></tr>
+    <tr><td class="mono">filial</td><td><code>M0_CODFIL =</code> valor (código exato da filial)</td><td>sem filtro</td></tr>
+    <tr><td class="mono">estado</td><td><code>M0_ESTENT =</code> valor (UF com 2 letras, ex.: <code>SP</code>)</td><td>sem filtro</td></tr>
+    <tr><td class="mono">page</td><td>Página a retornar</td><td>1</td></tr>
+    <tr><td class="mono">pageSize</td><td>Registros por página (máximo 500)</td><td>50</td></tr>
+  </table>
+  <h3>Validações</h3>
+  <ul>
+    <li>Se <code>estado</code> não tiver 2 letras, retorna <b>400</b>.</li>
+    <li><code>estado</code> pode ser enviado em minúsculo: é convertido para maiúsculo.</li>
+    <li><code>page</code> menor que 1 vira 1. <code>pageSize</code> menor que 1 vira 50 e maior que 500 vira 500.</li>
+    <li>Aspas simples são removidas dos parâmetros.</li>
+  </ul>
+</section>
+
+<section id="exemplos">
+  <h2>Exemplos de chamada</h2>
+  <h3>Todas as filiais (primeira página, 50 registros)</h3>
+<pre><code>GET /rest/CIFILIAIS</code></pre>
+  <h3>Uma filial específica</h3>
+<pre><code>GET /rest/CIFILIAIS?filial=0101</code></pre>
+  <h3>Filiais de um estado, 500 por página</h3>
+<pre><code>GET /rest/CIFILIAIS?estado=SP&amp;page=1&amp;pageSize=500</code></pre>
+</section>
+
+<section id="retorno">
+  <h2>Retorno (JSON)</h2>
+<pre><code>{
+  "page": 1,
+  "pageSize": 50,
+  "total": 12,
+  "hasNext": false,
+  "items": [
+    {
+      "grupoEmpresa": "01",
+      "codigo": "0101",
+      "nome": "MATRIZ",
+      "razaoSocial": "CLINICAS INTELIGENTES LTDA",
+      "cnpj": "12345678000190",
+      "cidade": "SAO PAULO",
+      "estado": "SP",
+      "ativa": true
+    }
+  ]
+}</code></pre>
+  <p>Os valores de exemplo são ilustrativos.</p>
+</section>
+
+<section id="campos">
+  <h2>Campos retornados</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>JSON</th><th>Campo SYS_COMPANY</th><th>Tipo JSON</th><th>Descrição</th></tr>
+    <tr><td class="mono">grupoEmpresa</td><td class="mono">M0_CODIGO</td><td>texto</td><td>Grupo de empresa da filial</td></tr>
+    <tr><td class="mono">codigo</td><td class="mono">M0_CODFIL</td><td>texto</td><td>Código da filial</td></tr>
+    <tr><td class="mono">nome</td><td class="mono">M0_FILIAL</td><td>texto</td><td>Nome da filial</td></tr>
+    <tr><td class="mono">razaoSocial</td><td class="mono">M0_NOMECOM</td><td>texto</td><td>Razão social (nome comercial)</td></tr>
+    <tr><td class="mono">cnpj</td><td class="mono">M0_CGC</td><td>texto</td><td>CNPJ da filial, só números</td></tr>
+    <tr><td class="mono">cidade</td><td class="mono">M0_CIDENT</td><td>texto</td><td>Cidade de entrega</td></tr>
+    <tr><td class="mono">estado</td><td class="mono">M0_ESTENT</td><td>texto</td><td>UF de entrega</td></tr>
+    <tr><td class="mono">ativa</td><td class="mono">D_E_L_E_T_</td><td>lógico</td><td><code>true</code> quando a filial não está excluída; <code>false</code> quando está excluída na <code>SYS_COMPANY</code></td></tr>
+  </table>
+  </div>
+  <div class="alert">A <code>SYS_COMPANY</code> padrão não tem campo de filial ativa/bloqueada. Por isso a situação vem da exclusão do registro: <code>D_E_L_E_T_ = ' '</code> retorna <code>ativa = true</code> e <code>D_E_L_E_T_ = '*'</code> retorna <code>ativa = false</code>.</div>
+  <div class="alert">Se uma filial foi excluída e cadastrada de novo com o mesmo código, o código aparece duas vezes: uma com <code>ativa = true</code> e outra com <code>ativa = false</code>.</div>
+</section>
+
+<section id="paginacao">
+  <h2>Paginação</h2>
+  <table>
+    <tr><th>Campo</th><th>Descrição</th></tr>
+    <tr><td class="mono">page</td><td>Página retornada</td></tr>
+    <tr><td class="mono">pageSize</td><td>Registros por página</td></tr>
+    <tr><td class="mono">total</td><td>Total de registros encontrados com os filtros (todas as páginas)</td></tr>
+    <tr><td class="mono">hasNext</td><td><code>true</code> se ainda existem registros nas próximas páginas</td></tr>
+    <tr><td class="mono">items</td><td>Lista de filiais da página</td></tr>
+  </table>
+  <p>Para ler tudo: comece com <code>page=1</code> e vá incrementando enquanto <code>hasNext</code> for <code>true</code>.</p>
+</section>
+
+<section id="respostas">
+  <h2>Respostas</h2>
+  <table>
+    <tr><th>HTTP</th><th>Quando ocorre</th></tr>
+    <tr><td><span class="badge s2">200</span></td><td>Consulta realizada com sucesso</td></tr>
+    <tr><td><span class="badge s4">400</span></td><td>Parâmetro <code>estado</code> inválido (diferente de 2 letras)</td></tr>
+    <tr><td><span class="badge s4">401</span></td><td>Usuário ou senha do Basic Auth inválidos (tratado pelo próprio REST do Protheus)</td></tr>
+    <tr><td><span class="badge s4">404</span></td><td>Serviço não encontrado: fonte não compilado no ambiente do REST, REST não reiniciado ou método diferente de GET</td></tr>
+    <tr><td><span class="badge s5">500</span></td><td>Erro interno no Protheus</td></tr>
+  </table>
+  <h3>Erro (400)</h3>
+<pre><code>{
+  "code": 400,
+  "message": "Parametro estado invalido. Informe a UF com 2 letras (ex.: SP)."
+}</code></pre>
+</section>
+
+<section id="sql">
+  <h2>Query SQL equivalente</h2>
+  <p>Query executada pela API sem filtros, na primeira página:</p>
+<pre><code>SELECT * FROM (
+    SELECT SYS_COMPANY.M0_CODIGO, SYS_COMPANY.M0_CODFIL, SYS_COMPANY.M0_FILIAL,
+           SYS_COMPANY.M0_NOMECOM, SYS_COMPANY.M0_CGC, SYS_COMPANY.M0_CIDENT,
+           SYS_COMPANY.M0_ESTENT, SYS_COMPANY.D_E_L_E_T_ AS DELETADO,
+           ROW_NUMBER() OVER (ORDER BY SYS_COMPANY.M0_CODIGO, SYS_COMPANY.M0_CODFIL,
+                                       SYS_COMPANY.D_E_L_E_T_) AS LINHA,
+           COUNT(*) OVER () AS TOTAL
+      FROM SYS_COMPANY
+     WHERE 1 = 1
+) TMP
+WHERE TMP.LINHA BETWEEN 1 AND 50
+ORDER BY TMP.LINHA</code></pre>
+  <p>Os filtros, quando informados, entram no <code>WHERE</code> interno:</p>
+<pre><code>   AND RTRIM(SYS_COMPANY.M0_CODFIL) = '0101'
+   AND SYS_COMPANY.M0_ESTENT = 'SP'</code></pre>
+</section>
+
+<section id="teste">
+  <h2>Teste no Postman</h2>
+  <ol class="flow">
+    <li>Método <b>GET</b>, URL <code>https://escritorio135422.protheus.cloudtotvs.com.br:4050/rest/CIFILIAIS</code>.</li>
+    <li>Na aba <b>Authorization</b>, escolha <i>Basic Auth</i> e informe o usuário e a senha do REST.</li>
+    <li>Na aba <b>Body</b>, deixe <i>none</i>.</li>
+    <li>Na aba <b>Params</b>, informe os filtros desejados (opcional).</li>
+    <li>Envie. O retorno esperado é <b>200</b> com a lista em <code>items</code>.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>
