@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TITULOPAGAR - Documentação da API de Títulos a Pagar</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1f2933; --muted: #5f6b7a;
+    --border: #dde2e8; --accent: #1d4ed8; --accent-soft: #e8eefc;
+    --ok: #15803d; --ok-soft: #e7f6ec; --warn: #b45309; --warn-soft: #fdf3e2;
+    --err: #b91c1c; --err-soft: #fdecec; --code-bg: #0f172a; --code-text: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; font-size: 15px; }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 28px 40px 22px; }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; color: var(--muted); }
+  .layout { display: flex; max-width: 1280px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: flex-start; width: 230px; padding: 24px 16px 24px 24px; flex-shrink: 0; }
+  nav a { display: block; color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; }
+  nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  main { flex: 1; padding: 24px 40px 60px 16px; min-width: 0; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 22px 26px; margin-bottom: 22px; }
+  h2 { margin: 0 0 14px; font-size: 19px; }
+  h3 { margin: 22px 0 8px; font-size: 16px; }
+  p { margin: 8px 0; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); color: var(--code-text); padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.5; margin: 10px 0; }
+  pre code { background: none; padding: 0; color: inherit; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; }
+  th, td { border-bottom: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #f1f4f8; font-weight: 600; white-space: nowrap; }
+  td.mono, th.mono { font-family: Consolas, "Courier New", monospace; font-size: 13px; white-space: nowrap; }
+  td.num { text-align: right; white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 14px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .post { background: var(--accent-soft); color: var(--accent); }
+  .s2 { background: var(--ok-soft); color: var(--ok); }
+  .s4 { background: var(--warn-soft); color: var(--warn); }
+  .s5 { background: var(--err-soft); color: var(--err); }
+  .note { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  .alert { border-left: 4px solid var(--warn); background: var(--warn-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  ol.flow { padding-left: 20px; margin: 8px 0; }
+  ol.flow li { margin: 5px 0; }
+  @media (max-width: 860px) { nav { display: none; } main { padding: 16px; } header { padding: 20px 16px; } }
+  @media print { nav { display: none; } body { background: #fff; } section { border: none; padding: 0; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>TITULOPAGAR — API de recebimento de documentos a pagar</h1>
+  <p>Integração Ecuro → Protheus · Fonte <code>CIFINW05.prw</code> · Tabelas intermediárias <code>ZE5</code> e <code>ZE6</code></p>
+</header>
+
+<div class="layout">
+<nav>
+  <a href="#visao">Visão geral</a>
+  <a href="#requisicao">Requisição (JSON)</a>
+  <a href="#validacoes">Validações</a>
+  <a href="#processamento">Como é processado</a>
+  <a href="#respostas">Respostas</a>
+  <a href="#ze5">Tabela ZE5</a>
+  <a href="#ze6">Tabela ZE6</a>
+  <a href="#indices">Índices</a>
+  <a href="#sql">Consulta SQL</a>
+  <a href="#teste">Teste no Postman</a>
+</nav>
+
+<main>
+
+<section id="visao">
+  <h2>Visão geral</h2>
+  <div class="kv">
+    <div>Método</div><div><span class="badge post">POST</span></div>
+    <div>URL</div><div><code>https://escritorio135422.protheus.cloudtotvs.com.br:4050/rest/TITULOPAGAR</code></div>
+    <div>Autenticação</div><div>Basic Auth (usuário e senha do REST do Protheus)</div>
+  </div>
+  <p><b>Um evento = um título SE2 = uma parcela.</b> Operações <code>INCLUSAO</code> e <code>CANCELAMENTO</code>. A API valida e grava em tabela intermediária; a geração (ou cancelamento) do título na SE2 fica para <b>Processar os dados - segunda etapa</b> (ainda não desenvolvida), que lê a ZE5 com status <code>1</code> e grava o número do título nos campos <code>ZE5_PREFIX/NUMTIT/PARCEL/TIPTIT</code>.</p>
+  <table>
+    <tr><th>Tabela</th><th>Conteúdo</th><th>Registros por evento</th></tr>
+    <tr><td class="mono">ZE5</td><td>Cabeçalho: operação, fornecedor, documento, classificação, pedido, pagamento, referências e controle</td><td>1</td></tr>
+    <tr><td class="mono">ZE6</td><td>Parcelas (lista <code>parcelas</code>)</td><td>1</td></tr>
+  </table>
+  <div class="note">Criar <b>ZE5 e ZE6 como compartilhadas</b>: o <code>numctrl</code> é único para todas as filiais. Com isso <code>ZE5_FILIAL</code> e <code>ZE6_FILIAL</code> ficam em branco, e a filial do título fica em <code>ZE5_FILDES</code>.</div>
+  <div class="alert">A especificação pede que as tabelas de entrada tenham <b>permissão de leitura para o login <code>CLT135422ecurototvs</code></b> (conferência de retorno do Ecuro).</div>
+</section>
+
+<section id="requisicao">
+  <h2>Requisição (JSON)</h2>
+  <p>Os três exemplos da especificação. O formato é sempre o mesmo; muda o que vem preenchido.</p>
+  <table>
+    <tr><th>Exemplo</th><th>Cenário</th><th>O que muda</th></tr>
+    <tr><td>1</td><td>INCLUSAO, pagador TOTVS</td><td>Título em aberto, pago pelo Protheus. <code>pagamento</code> vem <code>null</code></td></tr>
+    <tr><td>2</td><td>INCLUSAO, pagador ECURO</td><td>Título já pago pela clínica. <code>pagamento</code> é obrigatório</td></tr>
+    <tr><td>3</td><td>CANCELAMENTO</td><td><code>numctrl</code> próprio e <code>numctrl_origem</code> = numctrl da inclusão</td></tr>
+  </table>
+  <div class="note"><b><code>itens</code> vem sempre vazio (<code>[]</code>)</b> nesta versão do payload. A API não lê nem grava esse campo e não existe tabela para ele. Não confundir com <code>parcelas</code>, que é obrigatória, vem com exatamente 1 item e é gravada na ZE6.</div>
+  <p>Em nota de pedido de compra, <code>documento.total</code> é o valor total da nota e o valor do título é <code>parcelas[0].valor</code>. No exemplo 1, uma nota de 3.000 com uma parcela de 1.000.</p>
+  <h3>Exemplo 1: INCLUSAO com pagador TOTVS</h3>
+<pre><code>{
+  "numctrl": "00000000-0000-0000-0000-000000000001",
+  "operacao": "INCLUSAO",
+  "numctrl_origem": null,
+  "cnpj_clinica": "00000000000191",
+  "filial": "000101",
+  "pagador": "TOTVS",
+  "fornecedor": {
+    "cpf_cnpj": "11111111000191",
+    "nome": "FORNECEDOR EXEMPLO LTDA",
+    "codigo": "000123",
+    "loja": "01"
+  },
+  "documento": {
+    "tipo": "NF-e",
+    "numero": "000001234",
+    "serie": "001",
+    "chave_acesso": "35261111111111000191550010000012341000001234",
+    "emissao": "15/11/2026",
+    "total": 3000,
+    "parcela": "1"
+  },
+  "natureza": "20101001",
+  "centro_custo": "10101",
+  "competencia": "11/2026",
+  "parcelas": [
+    {
+      "numero": "1",
+      "vencimento": "15/12/2026",
+      "valor": 1000,
+      "codigo_barras": "00190000090000000000000000000000000000100000"
+    }
+  ],
+  "itens": [],
+  "pedido_ecuro": {
+    "id": "00000000-0000-0000-0000-000000000101",
+    "numero": "PC-000123",
+    "aprovado_por": "Fulano de Tal",
+    "aprovado_em": "10/11/2026 14:30:00"
+  },
+  "pagamento": null,
+  "historico": "Ecuro conta 00000000-0000-0000-0000-000000000011 Fornecedor Exemplo Ltda",
+  "usuario": "Fulano de Tal",
+  "referencias": {
+    "id_clinica": "00000000-0000-0000-0000-000000000201",
+    "clinic_group_id": "00000000-0000-0000-0000-000000000301",
+    "books_payable_id": "00000000-0000-0000-0000-000000000401",
+    "id_conta": "00000000-0000-0000-0000-000000000501"
+  }
+}</code></pre>
+  <h3>Exemplo 2: INCLUSAO com pagador ECURO</h3>
+<pre><code>{
+  "numctrl": "00000000-0000-0000-0000-000000000002",
+  "operacao": "INCLUSAO",
+  "numctrl_origem": null,
+  "cnpj_clinica": "00000000000191",
+  "filial": "000101",
+  "pagador": "ECURO",
+  "fornecedor": {
+    "cpf_cnpj": "22222222000191",
+    "nome": "PRESTADOR EXEMPLO LTDA",
+    "codigo": "000456",
+    "loja": "01"
+  },
+  "documento": {
+    "tipo": "boleto",
+    "numero": "000009876",
+    "serie": null,
+    "chave_acesso": null,
+    "emissao": null,
+    "total": 450,
+    "parcela": null
+  },
+  "natureza": "20203005",
+  "centro_custo": "10101",
+  "competencia": "11/2026",
+  "parcelas": [
+    {
+      "numero": "1",
+      "vencimento": "20/11/2026",
+      "valor": 450,
+      "codigo_barras": "00190000090000000000000000000000000000045000"
+    }
+  ],
+  "itens": [],
+  "pedido_ecuro": null,
+  "pagamento": {
+    "data": "20/11/2026",
+    "valor": 450,
+    "metodo": "boleto",
+    "documento": "9000000001"
+  },
+  "historico": "Ecuro conta 00000000-0000-0000-0000-000000000021 Fornecedor Exemplo Ltda",
+  "usuario": "Beltrano de Tal",
+  "referencias": {
+    "id_clinica": "00000000-0000-0000-0000-000000000201",
+    "clinic_group_id": "00000000-0000-0000-0000-000000000301",
+    "books_payable_id": "00000000-0000-0000-0000-000000000402",
+    "id_conta": "00000000-0000-0000-0000-000000000502"
+  }
+}</code></pre>
+  <h3>Exemplo 3: CANCELAMENTO do exemplo 1</h3>
+<pre><code>{
+  "numctrl": "00000000-0000-0000-0000-000000000003",
+  "operacao": "CANCELAMENTO",
+  "numctrl_origem": "00000000-0000-0000-0000-000000000001",
+  "cnpj_clinica": "00000000000191",
+  "filial": "000101",
+  "pagador": "TOTVS",
+  "fornecedor": {
+    "cpf_cnpj": "11111111000191",
+    "nome": "FORNECEDOR EXEMPLO LTDA",
+    "codigo": "000123",
+    "loja": "01"
+  },
+  "documento": {
+    "tipo": "NF-e",
+    "numero": "000001234",
+    "serie": "001",
+    "chave_acesso": "35261111111111000191550010000012341000001234",
+    "emissao": "15/11/2026",
+    "total": 3000,
+    "parcela": "1"
+  },
+  "natureza": "20101001",
+  "centro_custo": "10101",
+  "competencia": "11/2026",
+  "parcelas": [
+    {
+      "numero": "1",
+      "vencimento": "15/12/2026",
+      "valor": 1000,
+      "codigo_barras": "00190000090000000000000000000000000000100000"
+    }
+  ],
+  "itens": [],
+  "pedido_ecuro": {
+    "id": "00000000-0000-0000-0000-000000000101",
+    "numero": "PC-000123",
+    "aprovado_por": "Fulano de Tal",
+    "aprovado_em": "10/11/2026 14:30:00"
+  },
+  "pagamento": null,
+  "historico": "Cancelamento: título lançado em duplicidade",
+  "usuario": "Fulano de Tal",
+  "referencias": {
+    "id_clinica": "00000000-0000-0000-0000-000000000201",
+    "clinic_group_id": "00000000-0000-0000-0000-000000000301",
+    "books_payable_id": "00000000-0000-0000-0000-000000000401",
+    "id_conta": "00000000-0000-0000-0000-000000000501"
+  }
+}</code></pre>
+</section>
+
+<section id="validacoes">
+  <h2>Validações (recusa com 400)</h2>
+  <h3>Todas as operações</h3>
+  <table>
+    <tr><th>Campo</th><th>Regra</th></tr>
+    <tr><td class="mono">numctrl</td><td>Obrigatório, até 50 caracteres, ainda não recebido</td></tr>
+    <tr><td class="mono">operacao</td><td><code>INCLUSAO</code> ou <code>CANCELAMENTO</code> (valor exato)</td></tr>
+    <tr><td class="mono">filial</td><td>Obrigatória e existente no Protheus</td></tr>
+  </table>
+  <h3>INCLUSAO</h3>
+  <table>
+    <tr><th>Campo</th><th>Regra</th></tr>
+    <tr><td class="mono">cnpj_clinica</td><td>Obrigatório</td></tr>
+    <tr><td class="mono">pagador</td><td><code>TOTVS</code> ou <code>ECURO</code></td></tr>
+    <tr><td class="mono">fornecedor.*</td><td><code>cpf_cnpj</code>, <code>codigo</code> e <code>loja</code> obrigatórios; fornecedor existente na SA2 e não bloqueado</td></tr>
+    <tr><td class="mono">documento</td><td><code>tipo</code> obrigatório; <code>total</code> &gt; 0</td></tr>
+    <tr><td class="mono">natureza</td><td>Obrigatória e existente na SED</td></tr>
+    <tr><td class="mono">centro_custo</td><td>Obrigatório e existente na CTT</td></tr>
+    <tr><td class="mono">competencia</td><td>Formato <code>MM/AAAA</code></td></tr>
+    <tr><td class="mono">parcelas</td><td>Exatamente 1 item, com <code>numero</code>, <code>vencimento</code> válido (DD/MM/AAAA) e <code>valor</code> &gt; 0</td></tr>
+    <tr><td class="mono">pagamento</td><td>Obrigatório quando <code>pagador = ECURO</code>: <code>data</code> válida, <code>valor</code> &gt; 0, <code>metodo</code> = boleto, pix, ted ou arquivo_banco</td></tr>
+    <tr><td class="mono">referencias.*</td><td>Os 4 IDs obrigatórios</td></tr>
+  </table>
+  <p>SA2, SED e CTT são consultadas com o <code>xFilial</code> da filial informada no JSON.</p>
+  <h3>CANCELAMENTO</h3>
+  <table>
+    <tr><th>Regra</th><th>Mensagem</th></tr>
+    <tr><td><code>numctrl_origem</code> obrigatório e existente na ZE5 como INCLUSAO não recusada</td><td class="mono">Inclusao de origem nao encontrada</td></tr>
+    <tr><td>Inclusão com <code>pagador = ECURO</code> (título nasce baixado)</td><td class="mono">Titulo ja pago (pagador ECURO)…</td></tr>
+    <tr><td>Título já gerado na SE2 e com baixa (<code>E2_SALDO &lt; E2_VALOR</code>)</td><td class="mono">Titulo ja pago no Protheus…</td></tr>
+    <tr><td>Inclusão já cancelada por outro evento</td><td class="mono">Inclusao ja cancelada pelo numero de controle…</td></tr>
+  </table>
+</section>
+
+<section id="processamento">
+  <h2>Como é processado</h2>
+  <ol class="flow">
+    <li>Registra o corpo no <code>console.log</code> com a tag <code>[TITULOPAGAR]</code>.</li>
+    <li>Converte de UTF-8 e valida o JSON. Inválido → <b>400</b>.</li>
+    <li>Se o <code>numctrl</code> já existe na ZE5 → <b>400</b> "Json ja enviado…" (o Ecuro trata como aceito). Se o registro existente foi recusado, repete a mesma recusa. Um numctrl nunca gera dois registros.</li>
+    <li>Aplica as validações. Falha → grava o evento na ZE5 com <code>ZE5_STATUS = 4</code> e o motivo em <code>ZE5_MSGERR</code>, e responde <b>400</b> com o motivo em <code>errorMessage</code>.</li>
+    <li>Grava ZE5 e ZE6 em uma transação, com <code>ZE5_STATUS = 1</code>. Erro → transação desfeita e <b>500</b>.</li>
+    <li>Retorna <b>201</b>.</li>
+  </ol>
+  <div class="note"><b>Processar os dados - segunda etapa:</b> títulos <code>pagador = ECURO</code> devem ser criados já baixados contra a conta pagadora e nunca entrar em remessa CNAB. Os campos <code>ZE5_PAGDOC</code> e <code>ZE4_DOCNUM</code> (extrato) são a chave de conciliação entre os dois serviços.</div>
+</section>
+
+<section id="respostas">
+  <h2>Respostas</h2>
+  <table>
+    <tr><th>HTTP</th><th>Caso</th><th>Corpo</th></tr>
+    <tr><td><span class="badge s2">201</span></td><td>Aceito</td><td class="mono">{"Codigo":"201","Mensagem":"Pedido com sucesso, numero de controle: &lt;numctrl&gt;"}</td></tr>
+    <tr><td><span class="badge s4">400</span></td><td>Já recebido</td><td class="mono">{"errorCode":400,"errorMessage":"Json ja enviado com este numero de controle: &lt;numctrl&gt;"}</td></tr>
+    <tr><td><span class="badge s4">400</span></td><td>Recusado por regra de negócio</td><td class="mono">{"errorCode":400,"errorMessage":"&lt;motivo&gt;"}</td></tr>
+    <tr><td><span class="badge s4">401</span></td><td>Credencial inválida (REST do Protheus)</td><td>—</td></tr>
+    <tr><td><span class="badge s5">500</span></td><td>Erro de gravação</td><td class="mono">{"errorCode":500,"errorMessage":"Falha ao gravar titulo: ..."}</td></tr>
+  </table>
+  <div class="alert">Recusado: o Ecuro não reenvia esse numctrl e marca a conta como recusada com o motivo. Uma correção vem como novo evento, com novo numctrl.</div>
+</section>
+
+<section id="ze5">
+  <h2>Tabela ZE5 — Cabeçalho do documento a pagar</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Ord.</th><th class="mono">Campo</th><th>Tipo</th><th>Tam.</th><th>Dec.</th><th>Título</th><th>Descrição</th><th>Origem no JSON</th></tr>
+    <tr><td>01</td><td class="mono">ZE5_FILIAL</td><td>C</td><td class="num">6</td><td class="num">0</td><td>Filial</td><td>Filial do Sistema</td><td>Sistema (em branco na tabela compartilhada)</td></tr>
+    <tr><td>02</td><td class="mono">ZE5_NUMCTR</td><td>C</td><td class="num">50</td><td class="num">0</td><td>Num Controle</td><td>Numero de controle Ecuro</td><td><code>numctrl</code></td></tr>
+    <tr><td>03</td><td class="mono">ZE5_OPERAC</td><td>C</td><td class="num">12</td><td class="num">0</td><td>Operacao</td><td>INCLUSAO;CANCELAMENTO</td><td><code>operacao</code></td></tr>
+    <tr><td>04</td><td class="mono">ZE5_CTRORI</td><td>C</td><td class="num">50</td><td class="num">0</td><td>Ctrl Origem</td><td>Numctrl da inclusao cancelada</td><td><code>numctrl_origem</code></td></tr>
+    <tr><td>05</td><td class="mono">ZE5_CNPJ</td><td>C</td><td class="num">14</td><td class="num">0</td><td>CNPJ Clinica</td><td>CNPJ da clinica</td><td><code>cnpj_clinica</code></td></tr>
+    <tr><td>06</td><td class="mono">ZE5_FILDES</td><td>C</td><td class="num">6</td><td class="num">0</td><td>Filial Tit.</td><td>Filial de destino do titulo</td><td><code>filial</code></td></tr>
+    <tr><td>07</td><td class="mono">ZE5_PAGADO</td><td>C</td><td class="num">5</td><td class="num">0</td><td>Pagador</td><td>TOTVS;ECURO</td><td><code>pagador</code></td></tr>
+    <tr><td>08</td><td class="mono">ZE5_FORCGC</td><td>C</td><td class="num">14</td><td class="num">0</td><td>CNPJ Fornec.</td><td>CPF/CNPJ do fornecedor</td><td><code>fornecedor.cpf_cnpj</code></td></tr>
+    <tr><td>09</td><td class="mono">ZE5_FORNOM</td><td>C</td><td class="num">120</td><td class="num">0</td><td>Nome Fornec.</td><td>Nome do fornecedor</td><td><code>fornecedor.nome</code></td></tr>
+    <tr><td>10</td><td class="mono">ZE5_FORNEC</td><td>C</td><td class="num">32</td><td class="num">0</td><td>Fornecedor</td><td>Codigo do fornecedor</td><td><code>fornecedor.codigo</code></td></tr>
+    <tr><td>11</td><td class="mono">ZE5_FORLOJ</td><td>C</td><td class="num">8</td><td class="num">0</td><td>Loja</td><td>Loja do fornecedor</td><td><code>fornecedor.loja</code></td></tr>
+    <tr><td>12</td><td class="mono">ZE5_DOCTIP</td><td>C</td><td class="num">10</td><td class="num">0</td><td>Tipo Docto</td><td>Tipo do documento</td><td><code>documento.tipo</code></td></tr>
+    <tr><td>13</td><td class="mono">ZE5_DOCNUM</td><td>C</td><td class="num">20</td><td class="num">0</td><td>Num Docto</td><td>Numero do documento</td><td><code>documento.numero</code></td></tr>
+    <tr><td>14</td><td class="mono">ZE5_DOCSER</td><td>C</td><td class="num">5</td><td class="num">0</td><td>Serie</td><td>Serie do documento</td><td><code>documento.serie</code></td></tr>
+    <tr><td>15</td><td class="mono">ZE5_CHVNFE</td><td>C</td><td class="num">50</td><td class="num">0</td><td>Chave NF</td><td>Chave de acesso</td><td><code>documento.chave_acesso</code></td></tr>
+    <tr><td>16</td><td class="mono">ZE5_DTEMIS</td><td>D</td><td class="num">8</td><td class="num">0</td><td>Emissao</td><td>Data de emissao</td><td><code>documento.emissao</code></td></tr>
+    <tr><td>17</td><td class="mono">ZE5_VLRTOT</td><td>N</td><td class="num">16</td><td class="num">2</td><td>Vlr Total</td><td>Valor total do documento</td><td><code>documento.total</code></td></tr>
+    <tr><td>18</td><td class="mono">ZE5_DOCPAR</td><td>C</td><td class="num">16</td><td class="num">0</td><td>Parc. Nota</td><td>Parcela da nota</td><td><code>documento.parcela</code></td></tr>
+    <tr><td>19</td><td class="mono">ZE5_NATURE</td><td>C</td><td class="num">32</td><td class="num">0</td><td>Natureza</td><td>Natureza financeira (SED)</td><td><code>natureza</code></td></tr>
+    <tr><td>20</td><td class="mono">ZE5_CCUSTO</td><td>C</td><td class="num">32</td><td class="num">0</td><td>C. Custo</td><td>Centro de custo (CTT)</td><td><code>centro_custo</code></td></tr>
+    <tr><td>21</td><td class="mono">ZE5_COMPET</td><td>C</td><td class="num">7</td><td class="num">0</td><td>Competencia</td><td>Mes de competencia MM/AAAA</td><td><code>competencia</code></td></tr>
+    <tr><td>22</td><td class="mono">ZE5_PEDID</td><td>C</td><td class="num">40</td><td class="num">0</td><td>Id Pedido</td><td>ID do pedido no Ecuro</td><td><code>pedido_ecuro.id</code></td></tr>
+    <tr><td>23</td><td class="mono">ZE5_PEDNUM</td><td>C</td><td class="num">32</td><td class="num">0</td><td>Num Pedido</td><td>Numero do pedido no Ecuro</td><td><code>pedido_ecuro.numero</code></td></tr>
+    <tr><td>24</td><td class="mono">ZE5_PEDAPR</td><td>C</td><td class="num">80</td><td class="num">0</td><td>Aprovador</td><td>Aprovado por</td><td><code>pedido_ecuro.aprovado_por</code></td></tr>
+    <tr><td>25</td><td class="mono">ZE5_PEDDTA</td><td>D</td><td class="num">8</td><td class="num">0</td><td>Dt Aprov.</td><td>Data da aprovacao</td><td><code>pedido_ecuro.aprovado_em</code></td></tr>
+    <tr><td>26</td><td class="mono">ZE5_PEDHRA</td><td>C</td><td class="num">8</td><td class="num">0</td><td>Hr Aprov.</td><td>Hora da aprovacao</td><td><code>pedido_ecuro.aprovado_em</code></td></tr>
+    <tr><td>27</td><td class="mono">ZE5_PAGDT</td><td>D</td><td class="num">8</td><td class="num">0</td><td>Dt Pagto</td><td>Data do pagamento Ecuro</td><td><code>pagamento.data</code></td></tr>
+    <tr><td>28</td><td class="mono">ZE5_PAGVLR</td><td>N</td><td class="num">16</td><td class="num">2</td><td>Vlr Pago</td><td>Valor pago</td><td><code>pagamento.valor</code></td></tr>
+    <tr><td>29</td><td class="mono">ZE5_PAGMET</td><td>C</td><td class="num">13</td><td class="num">0</td><td>Metodo Pag.</td><td>boleto;pix;ted;arquivo_banco</td><td><code>pagamento.metodo</code></td></tr>
+    <tr><td>30</td><td class="mono">ZE5_PAGDOC</td><td>C</td><td class="num">64</td><td class="num">0</td><td>Docto Pagto</td><td>Documento do pagamento (FitBank)</td><td><code>pagamento.documento</code></td></tr>
+    <tr><td>31</td><td class="mono">ZE5_HIST</td><td>C</td><td class="num">254</td><td class="num">0</td><td>Historico</td><td>Historico</td><td><code>historico</code></td></tr>
+    <tr><td>32</td><td class="mono">ZE5_USUARI</td><td>C</td><td class="num">80</td><td class="num">0</td><td>Usuario</td><td>Usuario Ecuro</td><td><code>usuario</code></td></tr>
+    <tr><td>33</td><td class="mono">ZE5_IDCLIN</td><td>C</td><td class="num">40</td><td class="num">0</td><td>Id Clinica</td><td>ID da clinica no Ecuro</td><td><code>referencias.id_clinica</code></td></tr>
+    <tr><td>34</td><td class="mono">ZE5_IDGRUP</td><td>C</td><td class="num">40</td><td class="num">0</td><td>Id Regional</td><td>ID da regional no Ecuro</td><td><code>referencias.clinic_group_id</code></td></tr>
+    <tr><td>35</td><td class="mono">ZE5_IDBOOK</td><td>C</td><td class="num">40</td><td class="num">0</td><td>Id Registro</td><td>ID do registro no Ecuro</td><td><code>referencias.books_payable_id</code></td></tr>
+    <tr><td>36</td><td class="mono">ZE5_IDCONT</td><td>C</td><td class="num">40</td><td class="num">0</td><td>Id Conta</td><td>ID da conta a pagar no Ecuro</td><td><code>referencias.id_conta</code></td></tr>
+    <tr><td>37</td><td class="mono">ZE5_STATUS</td><td>C</td><td class="num">1</td><td class="num">0</td><td>Status</td><td>1=Recebido;2=Processado;3=Erro;4=Recusado</td><td>Grava <code>1</code> (aceito) ou <code>4</code> (recusado)</td></tr>
+    <tr><td>38</td><td class="mono">ZE5_MSGERR</td><td>C</td><td class="num">254</td><td class="num">0</td><td>Msg Erro</td><td>Motivo da recusa ou erro do processamento</td><td>API (recusa) ou Processar os dados - segunda etapa</td></tr>
+    <tr><td>39</td><td class="mono">ZE5_PREFIX</td><td>C</td><td class="num">3</td><td class="num">0</td><td>Prefixo</td><td>Prefixo do titulo SE2</td><td>Processar os dados - segunda etapa</td></tr>
+    <tr><td>40</td><td class="mono">ZE5_NUMTIT</td><td>C</td><td class="num">9</td><td class="num">0</td><td>Num Titulo</td><td>Numero do titulo SE2</td><td>Processar os dados - segunda etapa</td></tr>
+    <tr><td>41</td><td class="mono">ZE5_PARCEL</td><td>C</td><td class="num">3</td><td class="num">0</td><td>Parcela</td><td>Parcela do titulo SE2</td><td>Processar os dados - segunda etapa</td></tr>
+    <tr><td>42</td><td class="mono">ZE5_TIPTIT</td><td>C</td><td class="num">3</td><td class="num">0</td><td>Tipo Tit.</td><td>Tipo do titulo SE2</td><td>Processar os dados - segunda etapa</td></tr>
+    <tr><td>43</td><td class="mono">ZE5_DTINC</td><td>D</td><td class="num">8</td><td class="num">0</td><td>Dt Inclusao</td><td>Data do recebimento</td><td>Sistema</td></tr>
+    <tr><td>44</td><td class="mono">ZE5_HRINC</td><td>C</td><td class="num">8</td><td class="num">0</td><td>Hr Inclusao</td><td>Hora do recebimento</td><td>Sistema</td></tr>
+  </table>
+  </div>
+  <div class="alert">Respeitar os tamanhos: um campo menor corta o conteúdo sem gerar erro. Os campos <code>ZE5_ID*</code> e <code>ZE5_PEDID</code> guardam IDs de 36 caracteres.</div>
+  <div class="note">Os tamanhos de <code>ZE5_PREFIX</code>, <code>ZE5_NUMTIT</code>, <code>ZE5_PARCEL</code> e <code>ZE5_TIPTIT</code> devem ser iguais aos de <code>E2_PREFIXO</code>, <code>E2_NUM</code>, <code>E2_PARCELA</code> e <code>E2_TIPO</code> do ambiente.</div>
+</section>
+
+<section id="ze6">
+  <h2>Tabela ZE6 — Parcelas</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Ord.</th><th class="mono">Campo</th><th>Tipo</th><th>Tam.</th><th>Dec.</th><th>Título</th><th>Descrição</th><th>Origem no JSON</th></tr>
+    <tr><td>01</td><td class="mono">ZE6_FILIAL</td><td>C</td><td class="num">6</td><td class="num">0</td><td>Filial</td><td>Filial do Sistema</td><td>Sistema (em branco na tabela compartilhada)</td></tr>
+    <tr><td>02</td><td class="mono">ZE6_NUMCTR</td><td>C</td><td class="num">50</td><td class="num">0</td><td>Num Controle</td><td>Numero de controle Ecuro</td><td><code>numctrl</code></td></tr>
+    <tr><td>03</td><td class="mono">ZE6_ITEM</td><td>C</td><td class="num">3</td><td class="num">0</td><td>Item</td><td>Sequencia da parcela</td><td>Posição em <code>parcelas</code> (001)</td></tr>
+    <tr><td>04</td><td class="mono">ZE6_PARCEL</td><td>C</td><td class="num">16</td><td class="num">0</td><td>Num Parcela</td><td>Numero da parcela</td><td><code>parcelas[].numero</code></td></tr>
+    <tr><td>05</td><td class="mono">ZE6_VENCTO</td><td>D</td><td class="num">8</td><td class="num">0</td><td>Vencimento</td><td>Data de vencimento</td><td><code>parcelas[].vencimento</code></td></tr>
+    <tr><td>06</td><td class="mono">ZE6_VALOR</td><td>N</td><td class="num">16</td><td class="num">2</td><td>Valor</td><td>Valor da parcela</td><td><code>parcelas[].valor</code></td></tr>
+    <tr><td>07</td><td class="mono">ZE6_CODBAR</td><td>C</td><td class="num">48</td><td class="num">0</td><td>Cod Barras</td><td>Codigo de barras</td><td><code>parcelas[].codigo_barras</code></td></tr>
+  </table>
+  </div>
+</section>
+
+<section id="indices">
+  <h2>Índices (SIX)</h2>
+  <table>
+    <tr><th>Tabela</th><th>Ordem</th><th>Chave</th><th>Uso</th></tr>
+    <tr><td class="mono">ZE5</td><td>1</td><td class="mono">ZE5_FILIAL+ZE5_NUMCTR</td><td>Duplicidade e busca da inclusão de origem (obrigatório)</td></tr>
+    <tr><td class="mono">ZE5</td><td>2</td><td class="mono">ZE5_FILIAL+ZE5_CTRORI</td><td>Detecta inclusão já cancelada (obrigatório)</td></tr>
+    <tr><td class="mono">ZE5</td><td>3</td><td class="mono">ZE5_FILIAL+ZE5_STATUS+DTOS(ZE5_DTINC)</td><td>Leitura dos pendentes (Processar os dados - segunda etapa)</td></tr>
+    <tr><td class="mono">ZE5</td><td>4</td><td class="mono">ZE5_FILIAL+ZE5_PAGDOC</td><td>Conciliação com o extrato FitBank (ZE4_DOCNUM)</td></tr>
+    <tr><td class="mono">ZE6</td><td>1</td><td class="mono">ZE6_FILIAL+ZE6_NUMCTR+ZE6_ITEM</td><td>Parcelas de um evento</td></tr>
+  </table>
+</section>
+
+<section id="sql">
+  <h2>Consulta SQL</h2>
+  <p>Conferência dos eventos recebidos. Trocar o sufixo <code>010</code> pelo da empresa.</p>
+<pre><code>SELECT ZE5.ZE5_NUMCTR, ZE5.ZE5_OPERAC, ZE5.ZE5_PAGADO, ZE5.ZE5_FILDES,
+       ZE5.ZE5_FORNEC, ZE5.ZE5_FORLOJ, ZE5.ZE5_DOCNUM, ZE5.ZE5_VLRTOT,
+       ZE6.ZE6_PARCEL, ZE6.ZE6_VENCTO, ZE6.ZE6_VALOR,
+       ZE5.ZE5_STATUS, ZE5.ZE5_MSGERR, ZE5.ZE5_DTINC, ZE5.ZE5_HRINC
+  FROM ZE5010 ZE5
+  LEFT JOIN ZE6010 ZE6
+    ON ZE6.ZE6_FILIAL = ZE5.ZE5_FILIAL
+   AND ZE6.ZE6_NUMCTR = ZE5.ZE5_NUMCTR
+   AND ZE6.D_E_L_E_T_ = ' '
+ WHERE ZE5.D_E_L_E_T_ = ' '
+ ORDER BY ZE5.ZE5_DTINC DESC, ZE5.ZE5_HRINC DESC</code></pre>
+</section>
+
+<section id="teste">
+  <h2>Teste no Postman</h2>
+  <ol class="flow">
+    <li>Método <b>POST</b>, URL <code>https://escritorio135422.protheus.cloudtotvs.com.br:4050/rest/TITULOPAGAR</code>, Basic Auth (usuário e senha do REST do Protheus).</li>
+    <li>Body <i>raw → JSON</i> com o exemplo 1, trocando <code>filial</code>, <code>fornecedor.codigo</code>/<code>loja</code>, <code>natureza</code> e <code>centro_custo</code> por códigos que existam no ambiente.</li>
+    <li>Envie: <b>201</b>. Envie de novo: <b>400</b> "Json ja enviado…".</li>
+    <li>Envie um CANCELAMENTO com <code>numctrl_origem</code> de uma inclusão <code>pagador = TOTVS</code>: <b>201</b>. Repita com outro numctrl: <b>400</b> "Inclusao ja cancelada…".</li>
+    <li>Para testar de novo depois de uma recusa, use outro <code>numctrl</code>: o recusado fica gravado e repete a mesma resposta.</li>
+    <li>Confira ZE5/ZE6 e o log <code>[TITULOPAGAR]</code>.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

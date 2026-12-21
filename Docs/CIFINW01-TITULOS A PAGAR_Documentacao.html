@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TITULOSPAGAR - Documentação da API de Títulos a Pagar</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1f2933; --muted: #5f6b7a;
+    --border: #dde2e8; --accent: #1d4ed8; --accent-soft: #e8eefc;
+    --ok: #15803d; --ok-soft: #e7f6ec; --warn: #b45309; --warn-soft: #fdf3e2;
+    --err: #b91c1c; --err-soft: #fdecec; --code-bg: #0f172a; --code-text: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; font-size: 15px; }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 28px 40px 22px; }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; color: var(--muted); }
+  .layout { display: flex; max-width: 1280px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: flex-start; width: 230px; padding: 24px 16px 24px 24px; flex-shrink: 0; }
+  nav a { display: block; color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; }
+  nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  main { flex: 1; padding: 24px 40px 60px 16px; min-width: 0; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 22px 26px; margin-bottom: 22px; }
+  h2 { margin: 0 0 14px; font-size: 19px; }
+  h3 { margin: 22px 0 8px; font-size: 16px; }
+  p { margin: 8px 0; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); color: var(--code-text); padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.5; margin: 10px 0; }
+  pre code { background: none; padding: 0; color: inherit; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; }
+  th, td { border-bottom: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #f1f4f8; font-weight: 600; white-space: nowrap; }
+  td.mono, th.mono { font-family: Consolas, "Courier New", monospace; font-size: 13px; white-space: nowrap; }
+  td.grp { font-weight: 600; background: #f8fafc; }
+  .table-wrap { overflow-x: auto; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 14px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .get { background: var(--ok-soft); color: var(--ok); }
+  .s2 { background: var(--ok-soft); color: var(--ok); }
+  .s4 { background: var(--warn-soft); color: var(--warn); }
+  .s5 { background: var(--err-soft); color: var(--err); }
+  .note { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  .alert { border-left: 4px solid var(--warn); background: var(--warn-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  ol.flow { padding-left: 20px; margin: 8px 0; }
+  ol.flow li { margin: 5px 0; }
+  @media (max-width: 860px) { nav { display: none; } main { padding: 16px; } header { padding: 20px 16px; } }
+  @media print { nav { display: none; } body { background: #fff; } section { border: none; padding: 0; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>TITULOSPAGAR — API de consulta de títulos a pagar</h1>
+  <p>Consulta Protheus → integração · Fonte <code>CIFINW01.prw</code> · Tabelas <code>SE2</code>, <code>SA2</code> e <code>SE5</code></p>
+</header>
+
+<div class="layout">
+<nav>
+  <a href="#visao">Visão geral</a>
+  <a href="#parametros">Parâmetros</a>
+  <a href="#status">Regras de status</a>
+  <a href="#exemplos">Exemplos de chamada</a>
+  <a href="#fluxo">Fluxo de processamento</a>
+  <a href="#retorno">Retorno (JSON)</a>
+  <a href="#campos">Campos retornados</a>
+  <a href="#vinculos">Vínculos (não contar em dobro)</a>
+  <a href="#paginacao">Paginação</a>
+  <a href="#respostas">Respostas</a>
+  <a href="#funcoes">Funções do fonte</a>
+  <a href="#sql">Query SQL equivalente</a>
+  <a href="#atencao">Pontos de atenção</a>
+  <a href="#teste">Teste no Postman</a>
+</nav>
+
+<main>
+
+<section id="visao">
+  <h2>Visão geral</h2>
+  <p>A API devolve os títulos do contas a pagar do Protheus (tabela <code>SE2</code>) com dados de identificação, datas, valores, programação do pagamento e vínculos. Tem filtros de filial, emissão, vencimento e situação (pagos, em aberto, vencidos) e paginação.</p>
+  <div class="kv">
+    <div>Método</div><div><span class="badge get">GET</span></div>
+    <div>URL</div><div><code>https://escritorio135422.protheus.cloudtotvs.com.br:4050/rest/TITULOSPAGAR</code></div>
+    <div>Autenticação</div><div>Basic Auth (usuário e senha do REST do Protheus)</div>
+    <div>Body</div><div>Nenhum. Os filtros vão na query string.</div>
+    <div>Retorno</div><div><code>application/json</code>, UTF-8</div>
+    <div>Banco</div><div>SQL Server (a query usa <code>ISNULL</code>, <code>SUBSTRING</code>, <code>ROW_NUMBER</code> e <code>COUNT(*) OVER</code>)</div>
+  </div>
+  <div class="note">A API é somente leitura: não grava nada. Registros deletados (<code>D_E_L_E_T_ = '*'</code>) e títulos de abatimento (tipo terminado em <code>-</code>, como <code>AB-</code>, <code>IR-</code>, <code>PI-</code>) não são retornados. A lista vem ordenada por vencimento real, filial, fornecedor, loja, prefixo, número, parcela e tipo.</div>
+</section>
+
+<section id="parametros">
+  <h2>Parâmetros</h2>
+  <p>Todos os parâmetros são <b>opcionais</b>. Parâmetro não enviado, ou enviado vazio, não filtra.</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Parâmetro</th><th>Filtro / uso</th><th>Formato</th><th>Padrão</th></tr>
+    <tr><td class="mono">filialDe</td><td><code>E2_FILIAL &gt;=</code> valor</td><td>código da filial</td><td>sem filtro</td></tr>
+    <tr><td class="mono">filialAte</td><td><code>E2_FILIAL &lt;=</code> valor</td><td>código da filial</td><td>sem filtro</td></tr>
+    <tr><td class="mono">emissaoDe</td><td><code>E2_EMISSAO &gt;=</code> valor</td><td>AAAA-MM-DD ou AAAAMMDD</td><td>sem filtro</td></tr>
+    <tr><td class="mono">emissaoAte</td><td><code>E2_EMISSAO &lt;=</code> valor</td><td>AAAA-MM-DD ou AAAAMMDD</td><td>sem filtro</td></tr>
+    <tr><td class="mono">vencimentoDe</td><td><code>E2_VENCREA &gt;=</code> valor (vencimento real)</td><td>AAAA-MM-DD ou AAAAMMDD</td><td>sem filtro</td></tr>
+    <tr><td class="mono">vencimentoAte</td><td><code>E2_VENCREA &lt;=</code> valor (vencimento real)</td><td>AAAA-MM-DD ou AAAAMMDD</td><td>sem filtro</td></tr>
+    <tr><td class="mono">status</td><td>Situação do título (ver <a href="#status">Regras de status</a>)</td><td><code>PAGOS</code>, <code>ABERTOS</code> (ou <code>PENDENTES</code>), <code>VENCIDOS</code>, <code>TODOS</code>, no singular ou plural (<code>PAGO</code>, <code>ABERTO</code>, <code>PENDENTE</code>, <code>VENCIDO</code>); aceita vários separados por vírgula</td><td><code>TODOS</code></td></tr>
+    <tr><td class="mono">page</td><td>Página a retornar</td><td>número inteiro</td><td>1</td></tr>
+    <tr><td class="mono">pageSize</td><td>Registros por página (limite de quantidade)</td><td>número inteiro, máximo 500</td><td>50</td></tr>
+  </table>
+  </div>
+  <h3>Validações</h3>
+  <ul>
+    <li>Data com formato ou valor inválido retorna <b>400</b>.</li>
+    <li><code>status</code> fora da lista aceita retorna <b>400</b>. Maiúsculas e minúsculas são indiferentes.</li>
+    <li>Para consultar uma única filial, informe o mesmo código em <code>filialDe</code> e <code>filialAte</code>.</li>
+    <li>A filial é completada com espaços até o tamanho da filial do sistema (<code>FWSizeFilial</code>).</li>
+    <li><code>page</code> menor que 1 vira 1. <code>pageSize</code> menor que 1 vira 50 e maior que 500 vira 500.</li>
+  </ul>
+</section>
+
+<section id="status">
+  <h2>Regras de status</h2>
+  <p>A situação sai do saldo (<code>E2_SALDO</code>) e do vencimento real (<code>E2_VENCREA</code>) comparado com a data do servidor no momento da consulta. Cada título cai em exatamente uma situação.</p>
+  <table>
+    <tr><th>Filtro <code>status</code></th><th>Regra na query</th><th>Valor no campo <code>status</code> do retorno</th></tr>
+    <tr><td class="mono">PAGOS</td><td><code>E2_SALDO = 0</code></td><td class="mono">PAGO</td></tr>
+    <tr><td class="mono">ABERTOS / PENDENTES</td><td><code>E2_SALDO &gt; 0</code> e <code>E2_VENCREA &gt;=</code> hoje</td><td class="mono">ABERTO</td></tr>
+    <tr><td class="mono">VENCIDOS</td><td><code>E2_SALDO &gt; 0</code> e <code>E2_VENCREA &lt;</code> hoje</td><td class="mono">VENCIDO</td></tr>
+    <tr><td class="mono">TODOS</td><td>sem filtro de situação</td><td>um dos três acima</td></tr>
+  </table>
+  <div class="note">Com mais de um valor (ex.: <code>status=ABERTOS,VENCIDOS</code>) as regras são somadas com <b>OU</b>. Essa combinação traz todo o saldo devedor. Título com baixa parcial ainda tem saldo, então conta como aberto ou vencido.</div>
+</section>
+
+<section id="exemplos">
+  <h2>Exemplos de chamada</h2>
+  <h3>Todos os títulos (primeira página, 50 registros)</h3>
+<pre><code>GET /rest/TITULOSPAGAR</code></pre>
+  <h3>Pendentes e vencidos das filiais 01 a 05, vencimento em dezembro</h3>
+<pre><code>GET /rest/TITULOSPAGAR?filialDe=01&amp;filialAte=05&amp;vencimentoDe=2026-12-01&amp;vencimentoAte=2026-12-31&amp;status=ABERTOS,VENCIDOS</code></pre>
+  <h3>Pagos emitidos em novembro, 200 por página, segunda página</h3>
+<pre><code>GET /rest/TITULOSPAGAR?emissaoDe=2026-11-01&amp;emissaoAte=2026-11-30&amp;status=PAGOS&amp;page=2&amp;pageSize=200</code></pre>
+  <h3>Somente vencidos da filial 01</h3>
+<pre><code>GET /rest/TITULOSPAGAR?filialDe=01&amp;filialAte=01&amp;status=VENCIDOS</code></pre>
+</section>
+
+<section id="fluxo">
+  <h2>Fluxo de processamento</h2>
+  <p>O método GET valida tudo antes de consultar o banco; qualquer parâmetro inválido encerra a chamada com <b>400</b> sem executar a query.</p>
+  <ol class="flow">
+    <li><b>Valida as datas</b> de emissão e vencimento com a função <code>LeData</code>.</li>
+    <li><b>Valida o status</b>: converte para maiúsculas, troca <code>PENDENTES</code> por <code>ABERTOS</code>, separa por vírgula, confere cada valor e monta o filtro de situação unindo as regras com OU.</li>
+    <li><b>Ajusta a paginação</b> (limites 1, 50 e 500) e calcula a primeira e a última linha da página.</li>
+    <li><b>Define a faixa de filiais</b> a partir de <code>filialDe</code> e <code>filialAte</code>.</li>
+    <li><b>Prepara o vínculo com fornecedores</b>: mede quantos caracteres da filial a <code>SA2</code> usa, para ligar <code>SE2</code> e <code>SA2</code> com a SA2 compartilhada ou exclusiva.</li>
+    <li><b>Monta as colunas</b>: campos básicos da SE2 entram direto; os complementares passam pela função <code>ColSE2</code>, que só usa o campo se ele existir no dicionário.</li>
+    <li><b>Busca a data de cancelamento</b> com uma subconsulta na <code>SE5</code> (último estorno de baixa do título).</li>
+    <li><b>Aplica os filtros e pagina</b> com <code>ROW_NUMBER</code>; o total vem de <code>COUNT(*) OVER</code>.</li>
+    <li><b>Monta o JSON</b> de cada título, incluindo o grupo <code>impostosRetidos</code> e o <code>status</code> calculado por <code>DefStatus</code>.</li>
+    <li><b>Devolve a resposta</b> com <code>page</code>, <code>pageSize</code>, <code>total</code>, <code>hasNext</code> e <code>items</code>, em UTF-8.</li>
+  </ol>
+</section>
+
+<section id="retorno">
+  <h2>Retorno (JSON)</h2>
+<pre><code>{
+  "statusFiltro": ["TODOS"],
+  "page": 1,
+  "pageSize": 50,
+  "total": 1,
+  "hasNext": false,
+  "items": [
+    {
+      "filial": "01",
+      "filialOrigem": "01",
+      "prefixo": "NF",
+      "numeroTitulo": "000123",
+      "parcela": "",
+      "tipo": "NF",
+      "codigoFornecedor": "F00001",
+      "lojaFornecedor": "01",
+      "nomeFornecedor": "FORNECEDOR EXEMPLO LTDA",
+      "cnpj": "00000000000100",
+      "natureza": "2010001",
+      "centroCusto": "1001",
+      "historico": "COMPRA DE MATERIAL",
+      "rotinaOrigem": "MATA100",
+      "dataEmissao": "2026-12-01",
+      "dataVencimento": "2026-12-20",
+      "dataVencimentoReal": "2026-12-21",
+      "dataVencimentoOriginal": "2026-12-20",
+      "dataBaixa": "",
+      "dataCancelamento": "",
+      "valor": 1500.00,
+      "saldo": 1500.00,
+      "valorAcrescimo": 0,
+      "valorDecrescimo": 0,
+      "valorJuros": 0,
+      "valorMulta": 0,
+      "valorDesconto": 0,
+      "valorLiquidoBaixa": 0,
+      "impostosRetidos": {
+        "irrf": 22.50,
+        "iss": 0,
+        "inss": 0,
+        "pis": 9.75,
+        "cofins": 45.00,
+        "csll": 15.00,
+        "total": 92.25
+      },
+      "dataAgendamento": "",
+      "numeroBordero": "",
+      "dataBordero": "",
+      "dataLiberacao": "",
+      "statusLiberacao": "",
+      "formaPagamento": "",
+      "faturaPrefixo": "",
+      "faturaNumero": "",
+      "numeroLiquidacao": "",
+      "tituloPai": "",
+      "temRateio": false,
+      "multiplasNaturezas": false,
+      "status": "ABERTO"
+    }
+  ]
+}</code></pre>
+  <p>Os valores de exemplo são ilustrativos. Datas vêm como <code>AAAA-MM-DD</code>, ou vazias quando não preenchidas.</p>
+</section>
+
+<section id="campos">
+  <h2>Campos retornados</h2>
+  <p>Cada título volta com 48 informações em cinco grupos. Campos com <b>Sim</b> na coluna "Opcional" são lidos pela função <code>ColSE2</code>: se não existirem no dicionário do ambiente, voltam vazios (texto e datas) ou zero (valores), sem erro.</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>JSON</th><th>Campo Protheus</th><th>Tipo JSON</th><th>Opcional</th><th>Descrição</th></tr>
+    <tr><td class="grp" colspan="5">Identificação</td></tr>
+    <tr><td class="mono">filial</td><td class="mono">E2_FILIAL</td><td>texto</td><td>Não</td><td>Filial do título</td></tr>
+    <tr><td class="mono">filialOrigem</td><td class="mono">E2_FILORIG</td><td>texto</td><td>Sim</td><td>Filial de origem</td></tr>
+    <tr><td class="mono">prefixo</td><td class="mono">E2_PREFIXO</td><td>texto</td><td>Não</td><td>Prefixo</td></tr>
+    <tr><td class="mono">numeroTitulo</td><td class="mono">E2_NUM</td><td>texto</td><td>Não</td><td>Número do título</td></tr>
+    <tr><td class="mono">parcela</td><td class="mono">E2_PARCELA</td><td>texto</td><td>Não</td><td>Parcela</td></tr>
+    <tr><td class="mono">tipo</td><td class="mono">E2_TIPO</td><td>texto</td><td>Não</td><td>Tipo do título</td></tr>
+    <tr><td class="mono">codigoFornecedor</td><td class="mono">E2_FORNECE</td><td>texto</td><td>Não</td><td>Código do fornecedor</td></tr>
+    <tr><td class="mono">lojaFornecedor</td><td class="mono">E2_LOJA</td><td>texto</td><td>Não</td><td>Loja do fornecedor</td></tr>
+    <tr><td class="mono">nomeFornecedor</td><td class="mono">A2_NOME / E2_NOMFOR</td><td>texto</td><td>Não</td><td>Nome do cadastro; se o fornecedor não for encontrado, o nome gravado no título</td></tr>
+    <tr><td class="mono">cnpj</td><td class="mono">A2_CGC</td><td>texto</td><td>Não</td><td>CNPJ/CPF do fornecedor</td></tr>
+    <tr><td class="mono">natureza</td><td class="mono">E2_NATUREZ</td><td>texto</td><td>Não</td><td>Natureza financeira</td></tr>
+    <tr><td class="mono">centroCusto</td><td class="mono">E2_CCUSTO / E2_CCD</td><td>texto</td><td>Sim</td><td>Centro de custo (usa <code>E2_CCD</code> se <code>E2_CCUSTO</code> não existir)</td></tr>
+    <tr><td class="mono">historico</td><td class="mono">E2_HIST</td><td>texto</td><td>Não</td><td>Histórico</td></tr>
+    <tr><td class="mono">rotinaOrigem</td><td class="mono">E2_ORIGEM</td><td>texto</td><td>Sim</td><td>Rotina que gerou o título</td></tr>
+    <tr><td class="grp" colspan="5">Datas</td></tr>
+    <tr><td class="mono">dataEmissao</td><td class="mono">E2_EMISSAO</td><td>texto (data)</td><td>Não</td><td>Emissão</td></tr>
+    <tr><td class="mono">dataVencimento</td><td class="mono">E2_VENCTO</td><td>texto (data)</td><td>Não</td><td>Vencimento</td></tr>
+    <tr><td class="mono">dataVencimentoReal</td><td class="mono">E2_VENCREA</td><td>texto (data)</td><td>Não</td><td>Vencimento real</td></tr>
+    <tr><td class="mono">dataVencimentoOriginal</td><td class="mono">E2_VENCORI</td><td>texto (data)</td><td>Sim</td><td>Vencimento original</td></tr>
+    <tr><td class="mono">dataBaixa</td><td class="mono">E2_BAIXA</td><td>texto (data)</td><td>Não</td><td>Data da baixa</td></tr>
+    <tr><td class="mono">dataCancelamento</td><td class="mono">SE5 – E5_DATA</td><td>texto (data)</td><td>Não</td><td>Data do último estorno de baixa (<code>E5_TIPODOC = 'ES'</code>)</td></tr>
+    <tr><td class="grp" colspan="5">Valores</td></tr>
+    <tr><td class="mono">valor</td><td class="mono">E2_VALOR</td><td>número</td><td>Não</td><td>Valor do título</td></tr>
+    <tr><td class="mono">saldo</td><td class="mono">E2_SALDO</td><td>número</td><td>Não</td><td>Saldo em aberto</td></tr>
+    <tr><td class="mono">valorAcrescimo</td><td class="mono">E2_ACRESC</td><td>número</td><td>Sim</td><td>Acréscimo</td></tr>
+    <tr><td class="mono">valorDecrescimo</td><td class="mono">E2_DECRESC</td><td>número</td><td>Sim</td><td>Decréscimo</td></tr>
+    <tr><td class="mono">valorJuros</td><td class="mono">E2_JUROS</td><td>número</td><td>Não</td><td>Juros</td></tr>
+    <tr><td class="mono">valorMulta</td><td class="mono">E2_MULTA</td><td>número</td><td>Não</td><td>Multa</td></tr>
+    <tr><td class="mono">valorDesconto</td><td class="mono">E2_DESCONT</td><td>número</td><td>Sim</td><td>Desconto</td></tr>
+    <tr><td class="mono">valorLiquidoBaixa</td><td class="mono">E2_VALLIQ</td><td>número</td><td>Sim</td><td>Valor líquido da baixa</td></tr>
+    <tr><td class="mono">impostosRetidos.irrf</td><td class="mono">E2_IRRF</td><td>número</td><td>Sim</td><td>IRRF retido</td></tr>
+    <tr><td class="mono">impostosRetidos.iss</td><td class="mono">E2_ISS</td><td>número</td><td>Sim</td><td>ISS retido</td></tr>
+    <tr><td class="mono">impostosRetidos.inss</td><td class="mono">E2_INSS</td><td>número</td><td>Sim</td><td>INSS retido</td></tr>
+    <tr><td class="mono">impostosRetidos.pis</td><td class="mono">E2_PIS / E2_VRETPIS</td><td>número</td><td>Sim</td><td>PIS retido</td></tr>
+    <tr><td class="mono">impostosRetidos.cofins</td><td class="mono">E2_COFINS / E2_VRETCOF</td><td>número</td><td>Sim</td><td>COFINS retido</td></tr>
+    <tr><td class="mono">impostosRetidos.csll</td><td class="mono">E2_CSLL / E2_VRETCSL</td><td>número</td><td>Sim</td><td>CSLL retido</td></tr>
+    <tr><td class="mono">impostosRetidos.total</td><td>calculado</td><td>número</td><td>—</td><td>Soma dos seis impostos</td></tr>
+    <tr><td class="grp" colspan="5">Programação do pagamento</td></tr>
+    <tr><td class="mono">dataAgendamento</td><td class="mono">E2_DATAAGE</td><td>texto (data)</td><td>Sim</td><td>Data de agendamento</td></tr>
+    <tr><td class="mono">numeroBordero</td><td class="mono">E2_NUMBOR</td><td>texto</td><td>Sim</td><td>Número do borderô</td></tr>
+    <tr><td class="mono">dataBordero</td><td class="mono">E2_DTBORDE</td><td>texto (data)</td><td>Sim</td><td>Data do borderô</td></tr>
+    <tr><td class="mono">dataLiberacao</td><td class="mono">E2_DATALIB</td><td>texto (data)</td><td>Sim</td><td>Data da liberação</td></tr>
+    <tr><td class="mono">statusLiberacao</td><td class="mono">E2_STATLIB</td><td>texto</td><td>Sim</td><td>Status da liberação (código gravado)</td></tr>
+    <tr><td class="mono">formaPagamento</td><td class="mono">E2_FORMPAG</td><td>texto</td><td>Sim</td><td>Forma de pagamento (código gravado)</td></tr>
+    <tr><td class="grp" colspan="5">Vínculos</td></tr>
+    <tr><td class="mono">faturaPrefixo</td><td class="mono">E2_FATPREF</td><td>texto</td><td>Sim</td><td>Prefixo da fatura que agrupou o título</td></tr>
+    <tr><td class="mono">faturaNumero</td><td class="mono">E2_FATURA</td><td>texto</td><td>Sim</td><td>Número da fatura que agrupou o título</td></tr>
+    <tr><td class="mono">numeroLiquidacao</td><td class="mono">E2_NUMLIQ</td><td>texto</td><td>Sim</td><td>Número da liquidação</td></tr>
+    <tr><td class="mono">tituloPai</td><td class="mono">E2_TITPAI</td><td>texto</td><td>Sim</td><td>Chave do título pai (ex.: títulos de impostos)</td></tr>
+    <tr><td class="mono">temRateio</td><td class="mono">E2_RATEIO</td><td>lógico</td><td>Sim</td><td><code>true</code> quando o campo é <code>S</code> ou <code>1</code></td></tr>
+    <tr><td class="mono">multiplasNaturezas</td><td class="mono">E2_MULTNAT</td><td>lógico</td><td>Sim</td><td><code>true</code> quando o campo é <code>S</code> ou <code>1</code></td></tr>
+    <tr><td class="grp" colspan="5">Situação</td></tr>
+    <tr><td class="mono">status</td><td>calculado</td><td>texto</td><td>—</td><td><code>PAGO</code>, <code>ABERTO</code> ou <code>VENCIDO</code></td></tr>
+  </table>
+  </div>
+</section>
+
+<section id="vinculos">
+  <h2>Vínculos (não contar em dobro)</h2>
+  <p>Os campos de vínculo servem para não somar o mesmo valor duas vezes:</p>
+  <ul>
+    <li><b>Fatura</b> (<code>faturaPrefixo</code>/<code>faturaNumero</code> preenchidos): o título foi agrupado numa fatura, que também aparece na lista com o valor total.</li>
+    <li><b>Liquidação</b> (<code>numeroLiquidacao</code> preenchido): o título foi substituído por títulos de liquidação, que também aparecem na lista.</li>
+    <li><b>Título pai</b> (<code>tituloPai</code> preenchido): o título foi gerado a partir de outro, como os títulos de impostos (TX, INS, ISS).</li>
+    <li><b>Rateio / múltiplas naturezas</b>: o valor do título é dividido entre centros de custo ou naturezas; ao totalizar por natureza ou centro de custo, use o detalhamento do rateio.</li>
+  </ul>
+</section>
+
+<section id="paginacao">
+  <h2>Paginação</h2>
+  <table>
+    <tr><th>Campo</th><th>Descrição</th></tr>
+    <tr><td class="mono">statusFiltro</td><td>Lista dos status efetivamente aplicados no filtro (ex.: <code>["ABERTOS","VENCIDOS"]</code>)</td></tr>
+    <tr><td class="mono">page</td><td>Página retornada</td></tr>
+    <tr><td class="mono">pageSize</td><td>Registros por página</td></tr>
+    <tr><td class="mono">total</td><td>Total de títulos encontrados com os filtros (todas as páginas)</td></tr>
+    <tr><td class="mono">hasNext</td><td><code>true</code> se ainda existem registros nas próximas páginas</td></tr>
+    <tr><td class="mono">items</td><td>Lista de títulos da página</td></tr>
+  </table>
+  <p>Para ler tudo: comece com <code>page=1</code> e vá incrementando enquanto <code>hasNext</code> for <code>true</code>.</p>
+</section>
+
+<section id="respostas">
+  <h2>Respostas</h2>
+  <table>
+    <tr><th>HTTP</th><th>Quando ocorre</th></tr>
+    <tr><td><span class="badge s2">200</span></td><td>Consulta realizada com sucesso (também quando nenhum título é encontrado: <code>total</code> 0 e <code>items</code> vazio)</td></tr>
+    <tr><td><span class="badge s4">400</span></td><td>Data inválida em <code>emissaoDe</code>, <code>emissaoAte</code>, <code>vencimentoDe</code> ou <code>vencimentoAte</code>, ou <code>status</code> inválido</td></tr>
+    <tr><td><span class="badge s4">401</span></td><td>Usuário ou senha do Basic Auth inválidos (tratado pelo próprio REST do Protheus)</td></tr>
+    <tr><td><span class="badge s4">404</span></td><td>Serviço não encontrado: fonte não compilado no ambiente do REST, REST não reiniciado ou método diferente de GET</td></tr>
+    <tr><td><span class="badge s5">500</span></td><td>Erro interno no Protheus</td></tr>
+  </table>
+  <h3>Erro (400) – data inválida</h3>
+<pre><code>{
+  "code": 400,
+  "message": "Parametro emissaoDe invalido. Use o formato AAAA-MM-DD."
+}</code></pre>
+  <h3>Erro (400) – status inválido</h3>
+<pre><code>{
+  "code": 400,
+  "message": "Parametro status invalido. Use: PAGOS, ABERTOS (PENDENTES), VENCIDOS ou TODOS."
+}</code></pre>
+</section>
+
+<section id="funcoes">
+  <h2>Funções do fonte</h2>
+  <table>
+    <tr><th>Função</th><th>O que faz</th><th>Retorno</th></tr>
+    <tr><td class="mono">U_CIFINW01</td><td>Função vazia que dá nome ao fonte. O serviço é o <code>WSRESTFUL TITULOSPAGAR</code>.</td><td>—</td></tr>
+    <tr><td class="mono">WSMETHOD GET</td><td>Valida parâmetros, monta e executa a query, monta o JSON de resposta.</td><td><code>.T.</code> / <code>.F.</code> com erro 400</td></tr>
+    <tr><td class="mono">ColSE2(aCampos, cApelido, lNumerico)</td><td>Usa o primeiro campo da lista que existir na SE2 (<code>FieldPos</code>). Se nenhum existir, gera a coluna fixa vazia ou zero com o mesmo apelido.</td><td>Trecho SQL da coluna</td></tr>
+    <tr><td class="mono">LeData(xParam, cNome, cData, cErro)</td><td>Aceita AAAA-MM-DD ou AAAAMMDD, valida e devolve AAAAMMDD em <code>cData</code>. Vazio é aceito e não filtra.</td><td><code>.T.</code> válido / <code>.F.</code> com mensagem em <code>cErro</code></td></tr>
+    <tr><td class="mono">FormataData(cData)</td><td>Converte AAAAMMDD em AAAA-MM-DD.</td><td>Data formatada ou vazio</td></tr>
+    <tr><td class="mono">DefStatus(nSaldo, cVencto, cHoje)</td><td>Classifica o título pelo saldo e vencimento real.</td><td><code>PAGO</code>, <code>ABERTO</code> ou <code>VENCIDO</code></td></tr>
+  </table>
+</section>
+
+<section id="sql">
+  <h2>Query SQL equivalente</h2>
+  <p>Query executada pela API sem filtros, na primeira página (empresa 01, SA2 exclusiva com filial de 2 caracteres, todos os campos opcionais existentes):</p>
+<pre><code>SELECT * FROM (
+    SELECT SE2.E2_FILIAL, SE2.E2_FORNECE, SE2.E2_LOJA,
+           ISNULL(SA2.A2_NOME, SE2.E2_NOMFOR) AS NOMEFOR,
+           ISNULL(SA2.A2_CGC, ' ') AS CNPJ,
+           SE2.E2_NUM, SE2.E2_PREFIXO, SE2.E2_PARCELA, SE2.E2_TIPO,
+           SE2.E2_NATUREZ, SE2.E2_HIST, SE2.E2_EMISSAO, SE2.E2_VENCTO, SE2.E2_VENCREA, SE2.E2_BAIXA,
+           SE2.E2_VALOR, SE2.E2_SALDO, SE2.E2_JUROS, SE2.E2_MULTA,
+           SE2.E2_FILORIG AS FILORIG, SE2.E2_CCUSTO AS CCUSTO, SE2.E2_ORIGEM AS ORIGEM,
+           SE2.E2_VENCORI AS VENCORI, SE2.E2_ACRESC AS ACRESC, SE2.E2_DECRESC AS DECRESC,
+           SE2.E2_DESCONT AS DESCONT, SE2.E2_VALLIQ AS VALLIQ,
+           SE2.E2_IRRF AS IRRF, SE2.E2_ISS AS ISS, SE2.E2_INSS AS INSS,
+           SE2.E2_PIS AS PIS, SE2.E2_COFINS AS COFINS, SE2.E2_CSLL AS CSLL,
+           SE2.E2_DATAAGE AS DATAAGE, SE2.E2_NUMBOR AS NUMBOR, SE2.E2_DTBORDE AS DTBORDE,
+           SE2.E2_DATALIB AS DATALIB, SE2.E2_STATLIB AS STATLIB, SE2.E2_FORMPAG AS FORMPAG,
+           SE2.E2_FATPREF AS FATPREF, SE2.E2_FATURA AS FATURA, SE2.E2_NUMLIQ AS NUMLIQ,
+           SE2.E2_TITPAI AS TITPAI, SE2.E2_RATEIO AS RATEIO, SE2.E2_MULTNAT AS MULTNAT,
+           ISNULL((SELECT MAX(SE5.E5_DATA) FROM SE5010 SE5
+                    WHERE SE5.E5_FILIAL  = SE2.E2_FILIAL
+                      AND SE5.E5_PREFIXO = SE2.E2_PREFIXO
+                      AND SE5.E5_NUMERO  = SE2.E2_NUM
+                      AND SE5.E5_PARCELA = SE2.E2_PARCELA
+                      AND SE5.E5_TIPO    = SE2.E2_TIPO
+                      AND SE5.E5_CLIFOR  = SE2.E2_FORNECE
+                      AND SE5.E5_LOJA    = SE2.E2_LOJA
+                      AND SE5.E5_RECPAG  = 'R'
+                      AND SE5.E5_TIPODOC = 'ES'
+                      AND SE5.D_E_L_E_T_ = ' '), ' ') AS DTCANC,
+           ROW_NUMBER() OVER (ORDER BY SE2.E2_VENCREA, SE2.E2_FILIAL, SE2.E2_FORNECE, SE2.E2_LOJA,
+                                       SE2.E2_PREFIXO, SE2.E2_NUM, SE2.E2_PARCELA, SE2.E2_TIPO) AS LINHA,
+           COUNT(*) OVER () AS TOTAL
+      FROM SE2010 SE2
+      LEFT JOIN SA2010 SA2
+        ON SA2.A2_FILIAL  = SUBSTRING(SE2.E2_FILIAL, 1, 2)
+       AND SA2.A2_COD     = SE2.E2_FORNECE
+       AND SA2.A2_LOJA    = SE2.E2_LOJA
+       AND SA2.D_E_L_E_T_ = ' '
+     WHERE SE2.D_E_L_E_T_ = ' '
+       AND SE2.E2_TIPO NOT LIKE '%-'
+) TMP
+WHERE TMP.LINHA BETWEEN 1 AND 50
+ORDER BY TMP.LINHA</code></pre>
+  <p>Os filtros, quando informados, entram no <code>WHERE</code> interno:</p>
+<pre><code>   AND SE2.E2_FILIAL  &gt;= '01'       AND SE2.E2_FILIAL  &lt;= '05'
+   AND SE2.E2_EMISSAO &gt;= '20261101' AND SE2.E2_EMISSAO &lt;= '20261130'
+   AND SE2.E2_VENCREA &gt;= '20261201' AND SE2.E2_VENCREA &lt;= '20261231'
+   AND ((SE2.E2_SALDO &gt; 0 AND SE2.E2_VENCREA &gt;= '20261217')     -- ABERTOS
+     OR (SE2.E2_SALDO &gt; 0 AND SE2.E2_VENCREA &lt;  '20261217'))    -- VENCIDOS</code></pre>
+  <div class="note">Campo opcional que não existe no dicionário vira coluna fixa: <code>' ' AS APELIDO</code> (texto/data) ou <code>0 AS APELIDO</code> (valor). Se a SA2 for compartilhada, a ligação usa <code>SA2.A2_FILIAL = xFilial("SA2")</code>.</div>
+</section>
+
+<section id="atencao">
+  <h2>Pontos de atenção</h2>
+  <div class="alert">A versão atual ainda não foi compilada nem testada no Protheus; confira os itens abaixo na homologação.</div>
+  <ul>
+    <li><b>Campo <code>dataVencimento</code></b>: agora traz o vencimento (<code>E2_VENCTO</code>). Na versão anterior trazia o vencimento real, que passou para <code>dataVencimentoReal</code>. Quem já consome a API precisa trocar de campo.</li>
+    <li><b>Filtros usam o vencimento real</b>: <code>vencimentoDe</code>, <code>vencimentoAte</code> e as regras de status comparam <code>E2_VENCREA</code>.</li>
+    <li><b>Data de cancelamento</b>: a SE2 não tem campo próprio. A API usa o último estorno de baixa na SE5 ligado pela mesma filial da SE2. Se a SE5 tiver compartilhamento diferente da SE2, a data pode vir vazia.</li>
+    <li><b>Códigos sem descrição</b>: <code>statusLiberacao</code> e <code>formaPagamento</code> voltam com o código gravado.</li>
+    <li><b>Campos opcionais</b>: confirmar no dicionário do cliente se existem <code>E2_DATAAGE</code>, <code>E2_STATLIB</code>, <code>E2_DATALIB</code>, <code>E2_FORMPAG</code>, <code>E2_VALLIQ</code> e <code>E2_MULTNAT</code>.</li>
+    <li><b>Status pelo relógio do servidor</b>: aberto e vencido dependem da data do servidor no momento da chamada.</li>
+    <li><b>Banco de dados</b>: a query usa funções do SQL Server; em Oracle ou PostgreSQL precisaria de ajuste.</li>
+  </ul>
+</section>
+
+<section id="teste">
+  <h2>Teste no Postman</h2>
+  <ol class="flow">
+    <li>Método <b>GET</b>, URL <code>https://escritorio135422.protheus.cloudtotvs.com.br:4050/rest/TITULOSPAGAR</code>.</li>
+    <li>Na aba <b>Authorization</b>, escolha <i>Basic Auth</i> e informe o usuário e a senha do REST.</li>
+    <li>Na aba <b>Body</b>, deixe <i>none</i>.</li>
+    <li>Na aba <b>Params</b>, informe os filtros desejados (opcional), por exemplo <code>status</code> = <code>ABERTOS,VENCIDOS</code> e <code>pageSize</code> = <code>100</code>.</li>
+    <li>Envie. O retorno esperado é <b>200</b> com a lista em <code>items</code>.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

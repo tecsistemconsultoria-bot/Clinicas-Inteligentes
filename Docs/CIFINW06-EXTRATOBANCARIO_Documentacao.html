@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EXTRATOBANCARIO - Documentação da API de Extrato FitBank</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1f2933; --muted: #5f6b7a;
+    --border: #dde2e8; --accent: #1d4ed8; --accent-soft: #e8eefc;
+    --ok: #15803d; --ok-soft: #e7f6ec; --warn: #b45309; --warn-soft: #fdf3e2;
+    --err: #b91c1c; --err-soft: #fdecec; --code-bg: #0f172a; --code-text: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; font-size: 15px; }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 28px 40px 22px; }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; color: var(--muted); }
+  .layout { display: flex; max-width: 1280px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: flex-start; width: 230px; padding: 24px 16px 24px 24px; flex-shrink: 0; }
+  nav a { display: block; color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; }
+  nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  main { flex: 1; padding: 24px 40px 60px 16px; min-width: 0; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 22px 26px; margin-bottom: 22px; }
+  h2 { margin: 0 0 14px; font-size: 19px; }
+  h3 { margin: 22px 0 8px; font-size: 16px; }
+  p { margin: 8px 0; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); color: var(--code-text); padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.5; margin: 10px 0; }
+  pre code { background: none; padding: 0; color: inherit; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; }
+  th, td { border-bottom: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #f1f4f8; font-weight: 600; white-space: nowrap; }
+  td.mono, th.mono { font-family: Consolas, "Courier New", monospace; font-size: 13px; white-space: nowrap; }
+  td.num { text-align: right; white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 14px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .post { background: var(--accent-soft); color: var(--accent); }
+  .s2 { background: var(--ok-soft); color: var(--ok); }
+  .s4 { background: var(--warn-soft); color: var(--warn); }
+  .s5 { background: var(--err-soft); color: var(--err); }
+  .note { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  .alert { border-left: 4px solid var(--warn); background: var(--warn-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  ol.flow { padding-left: 20px; margin: 8px 0; }
+  ol.flow li { margin: 5px 0; }
+  @media (max-width: 860px) { nav { display: none; } main { padding: 16px; } header { padding: 20px 16px; } }
+  @media print { nav { display: none; } body { background: #fff; } section { border: none; padding: 0; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>EXTRATOBANCARIO — API de recebimento do extrato FitBank</h1>
+  <p>Integração Ecuro → Protheus · Fonte <code>CIFINW06.prw</code> · Tabelas intermediárias <code>ZE3</code> e <code>ZE4</code></p>
+</header>
+
+<div class="layout">
+<nav>
+  <a href="#visao">Visão geral</a>
+  <a href="#requisicao">Requisição (JSON)</a>
+  <a href="#processamento">Como é processado</a>
+  <a href="#respostas">Respostas</a>
+  <a href="#ze3">Tabela ZE3</a>
+  <a href="#ze4">Tabela ZE4</a>
+  <a href="#indices">Índices</a>
+  <a href="#parametro">Parâmetro</a>
+  <a href="#teste">Teste no Postman</a>
+</nav>
+
+<main>
+
+<section id="visao">
+  <h2>Visão geral</h2>
+  <div class="kv">
+    <div>Método</div><div><span class="badge post">POST</span></div>
+    <div>URL</div><div><code>https://escritorio135422.protheus.cloudtotvs.com.br:4050/rest/EXTRATOBANCARIO</code></div>
+    <div>Autenticação</div><div>Basic Auth (usuário e senha do REST do Protheus)</div>
+  </div>
+  <p>O Ecuro envia <b>uma requisição por clínica por dia</b>. O <code>numctrl</code> é <code>&lt;clinicId&gt;-AAAA-MM-DD</code>. A API apenas recebe e grava em tabela intermediária; a contabilização/conciliação fica para <b>Processar os dados - segunda etapa</b> (ainda não desenvolvida), que lê os registros com status <code>1</code>.</p>
+  <table>
+    <tr><th>Tabela</th><th>Conteúdo</th><th>Registros por extrato</th></tr>
+    <tr><td class="mono">ZE3</td><td>Cabeçalho: clínica, dia, saldos, totais e status</td><td>1</td></tr>
+    <tr><td class="mono">ZE4</td><td>Lançamentos, um para cada item de <code>entries</code></td><td>0 ou mais</td></tr>
+  </table>
+</section>
+
+<section id="requisicao">
+  <h2>Requisição (JSON)</h2>
+<pre><code>{
+  "type": "fitbank-extract",
+  "numctrl": "00000000-0000-0000-0000-000000000101-2026-05-23",
+  "cnpj_clinica": "00000000000191",
+  "date": "2026-05-23",
+  "openingBalance": 1000,
+  "closingBalance": 1150,
+  "blockedBalance": 0,
+  "netChange": 150,
+  "transactionCount": 1,
+  "entries": [
+    {
+      "entryDate": "2026-05-23T10:12:00",
+      "value": 150,
+      "type": "CreditPixIn",
+      "operationType": 12,
+      "subtype": 3,
+      "description": "CreditPixIn",
+      "documentNumber": "1024761901"
+    }
+  ]
+}</code></pre>
+  <h3>Validações (recusa com 400)</h3>
+  <table>
+    <tr><th>Campo</th><th>Regra</th></tr>
+    <tr><td class="mono">numctrl</td><td>Obrigatório, até 50 caracteres</td></tr>
+    <tr><td class="mono">cnpj_clinica</td><td>Obrigatório</td></tr>
+    <tr><td class="mono">date</td><td>Obrigatório, formato <code>AAAA-MM-DD</code></td></tr>
+    <tr><td class="mono">entries</td><td>Obrigatório como lista (pode vir vazia em dia sem movimento)</td></tr>
+    <tr><td class="mono">entries[].entryDate</td><td>Data válida ISO 8601</td></tr>
+    <tr><td class="mono">entries[].value</td><td>Obrigatório (número com sinal)</td></tr>
+  </table>
+  <p><code>openingBalance</code>, <code>closingBalance</code>, <code>blockedBalance</code> e <code>netChange</code> podem vir <code>null</code>: são gravados zerados e o campo <code>ZE3_SALDOK</code> indica se os saldos de abertura e fechamento vieram.</p>
+</section>
+
+<section id="processamento">
+  <h2>Como é processado</h2>
+  <ol class="flow">
+    <li>Registra no <code>console.log</code> do AppServer a chegada, com a tag <code>[EXTRATOBANCARIO]</code> e o tamanho do corpo.</li>
+    <li>Converte de UTF-8 e valida o JSON. Inválido → <b>400</b>.</li>
+    <li>Valida os campos obrigatórios. Falha → <b>400</b> com o motivo em <code>errorMessage</code>.</li>
+    <li>Procura o <code>numctrl</code> na ZE3. Já existe → <b>400</b> "Json ja enviado…" (ou upsert, ver <a href="#parametro">parâmetro</a>).</li>
+    <li>Grava ZE3 e ZE4 em uma única transação. A direção vem do sinal de <code>value</code>: positivo = <code>C</code> (crédito), negativo = <code>D</code> (débito); o valor é gravado sem sinal.</li>
+    <li>Soma créditos e débitos em <code>ZE3_TOTCRE</code>/<code>ZE3_TOTDEB</code> para conferência.</li>
+    <li>Retorna <b>201</b>. Erro de gravação → transação desfeita e <b>500</b>.</li>
+  </ol>
+  <div class="note">Os marcadores <code>InitialBalance</code>/<code>FinalBalance</code> não chegam em <code>entries</code>; viram os saldos do cabeçalho e não geram lançamento.</div>
+</section>
+
+<section id="respostas">
+  <h2>Respostas</h2>
+  <p>Segue a seção 2 da especificação do Ecuro. Toda resposta sai com <code>Content-Type: application/json</code>.</p>
+  <table>
+    <tr><th>HTTP</th><th>Caso</th><th>Corpo</th></tr>
+    <tr><td><span class="badge s2">201</span></td><td>Aceito</td><td class="mono">{"Codigo":"201","Mensagem":"Pedido com sucesso, numero de controle: &lt;numctrl&gt;"}</td></tr>
+    <tr><td><span class="badge s4">400</span></td><td>Já recebido</td><td class="mono">{"errorCode":400,"errorMessage":"Json ja enviado com este numero de controle: &lt;numctrl&gt;"}</td></tr>
+    <tr><td><span class="badge s4">400</span></td><td>Recusado (JSON/campos inválidos, extrato já processado no upsert)</td><td class="mono">{"errorCode":400,"errorMessage":"&lt;motivo&gt;"}</td></tr>
+    <tr><td><span class="badge s4">401</span></td><td>Credencial inválida (REST do Protheus)</td><td>—</td></tr>
+    <tr><td><span class="badge s5">500</span></td><td>Erro de gravação</td><td class="mono">{"errorCode":500,"errorMessage":"Falha ao gravar extrato: ..."}</td></tr>
+  </table>
+  <div class="alert">Nunca usar 404/405 para recusa: o Ecuro entende como serviço inexistente. Em 500 o Ecuro não reenvia o item e aciona a equipe para conferência.</div>
+</section>
+
+<section id="ze3">
+  <h2>Tabela ZE3 — Cabeçalho do extrato</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Ord.</th><th class="mono">Campo</th><th>Tipo</th><th>Tam.</th><th>Dec.</th><th>Título</th><th>Descrição</th><th>Origem no JSON</th></tr>
+    <tr><td>01</td><td class="mono">ZE3_FILIAL</td><td>C</td><td class="num">6</td><td class="num">0</td><td>Filial</td><td>Filial do Sistema</td><td>Sistema (em branco na tabela compartilhada)</td></tr>
+    <tr><td>02</td><td class="mono">ZE3_NUMCTR</td><td>C</td><td class="num">50</td><td class="num">0</td><td>Num Controle</td><td>Numero de controle Ecuro</td><td class="mono">numctrl</td></tr>
+    <tr><td>03</td><td class="mono">ZE3_IDCLIN</td><td>C</td><td class="num">40</td><td class="num">0</td><td>Id Clinica</td><td>ID da clinica no Ecuro</td><td><code>numctrl</code> sem o sufixo <code>-AAAA-MM-DD</code></td></tr>
+    <tr><td>04</td><td class="mono">ZE3_TIPO</td><td>C</td><td class="num">20</td><td class="num">0</td><td>Tipo</td><td>Tipo do payload</td><td class="mono">type</td></tr>
+    <tr><td>05</td><td class="mono">ZE3_CNPJ</td><td>C</td><td class="num">14</td><td class="num">0</td><td>CNPJ Clinica</td><td>CNPJ da clinica</td><td class="mono">cnpj_clinica</td></tr>
+    <tr><td>06</td><td class="mono">ZE3_DATA</td><td>D</td><td class="num">8</td><td class="num">0</td><td>Data Extrato</td><td>Dia do extrato</td><td class="mono">date</td></tr>
+    <tr><td>07</td><td class="mono">ZE3_SLDINI</td><td>N</td><td class="num">16</td><td class="num">2</td><td>Saldo Inic.</td><td>Saldo de abertura</td><td class="mono">openingBalance</td></tr>
+    <tr><td>08</td><td class="mono">ZE3_SLDFIM</td><td>N</td><td class="num">16</td><td class="num">2</td><td>Saldo Final</td><td>Saldo de fechamento</td><td class="mono">closingBalance</td></tr>
+    <tr><td>09</td><td class="mono">ZE3_SLDBLQ</td><td>N</td><td class="num">16</td><td class="num">2</td><td>Saldo Bloq.</td><td>Saldo bloqueado</td><td class="mono">blockedBalance</td></tr>
+    <tr><td>10</td><td class="mono">ZE3_VARDIA</td><td>N</td><td class="num">16</td><td class="num">2</td><td>Variacao Dia</td><td>Variacao do dia</td><td class="mono">netChange</td></tr>
+    <tr><td>11</td><td class="mono">ZE3_SALDOK</td><td>C</td><td class="num">1</td><td class="num">0</td><td>Saldos Info.</td><td>S=Saldos ini/fim informados; N=algum veio null</td><td>Calculado</td></tr>
+    <tr><td>12</td><td class="mono">ZE3_QTDMOV</td><td>N</td><td class="num">6</td><td class="num">0</td><td>Qtd Mov.</td><td>Qtde de movimentos informada</td><td class="mono">transactionCount</td></tr>
+    <tr><td>13</td><td class="mono">ZE3_QTDLAN</td><td>N</td><td class="num">6</td><td class="num">0</td><td>Qtd Lanc.</td><td>Qtde de lancamentos recebidos</td><td>Tamanho de <code>entries</code></td></tr>
+    <tr><td>14</td><td class="mono">ZE3_TOTCRE</td><td>N</td><td class="num">16</td><td class="num">2</td><td>Tot Creditos</td><td>Soma dos creditos</td><td>Soma dos <code>value</code> positivos</td></tr>
+    <tr><td>15</td><td class="mono">ZE3_TOTDEB</td><td>N</td><td class="num">16</td><td class="num">2</td><td>Tot Debitos</td><td>Soma dos debitos</td><td>Soma dos <code>value</code> negativos (sem sinal)</td></tr>
+    <tr><td>16</td><td class="mono">ZE3_STATUS</td><td>C</td><td class="num">1</td><td class="num">0</td><td>Status</td><td>1=Recebido;2=Processado;3=Erro</td><td>Grava <code>1</code></td></tr>
+    <tr><td>17</td><td class="mono">ZE3_MSGERR</td><td>C</td><td class="num">254</td><td class="num">0</td><td>Msg Erro</td><td>Erro do processamento</td><td>Processar os dados - segunda etapa</td></tr>
+    <tr><td>18</td><td class="mono">ZE3_DTINC</td><td>D</td><td class="num">8</td><td class="num">0</td><td>Dt Inclusao</td><td>Data de recebimento</td><td>Sistema</td></tr>
+    <tr><td>19</td><td class="mono">ZE3_HRINC</td><td>C</td><td class="num">8</td><td class="num">0</td><td>Hr Inclusao</td><td>Hora de recebimento</td><td>Sistema</td></tr>
+    <tr><td>20</td><td class="mono">ZE3_DTALT</td><td>D</td><td class="num">8</td><td class="num">0</td><td>Dt Alteracao</td><td>Data da substituicao (upsert)</td><td>Sistema</td></tr>
+    <tr><td>21</td><td class="mono">ZE3_HRALT</td><td>C</td><td class="num">8</td><td class="num">0</td><td>Hr Alteracao</td><td>Hora da substituicao (upsert)</td><td>Sistema</td></tr>
+  </table>
+  </div>
+</section>
+
+<section id="ze4">
+  <h2>Tabela ZE4 — Lançamentos do extrato</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Ord.</th><th class="mono">Campo</th><th>Tipo</th><th>Tam.</th><th>Dec.</th><th>Título</th><th>Descrição</th><th>Origem no JSON</th></tr>
+    <tr><td>01</td><td class="mono">ZE4_FILIAL</td><td>C</td><td class="num">6</td><td class="num">0</td><td>Filial</td><td>Filial do Sistema</td><td>Sistema (em branco na tabela compartilhada)</td></tr>
+    <tr><td>02</td><td class="mono">ZE4_NUMCTR</td><td>C</td><td class="num">50</td><td class="num">0</td><td>Num Controle</td><td>Numero de controle Ecuro</td><td class="mono">numctrl</td></tr>
+    <tr><td>03</td><td class="mono">ZE4_ITEM</td><td>C</td><td class="num">5</td><td class="num">0</td><td>Item</td><td>Sequencia do lancamento</td><td>Posição em <code>entries</code> (00001…)</td></tr>
+    <tr><td>04</td><td class="mono">ZE4_DATA</td><td>D</td><td class="num">8</td><td class="num">0</td><td>Data Lanc.</td><td>Data do lancamento</td><td class="mono">entries[].entryDate</td></tr>
+    <tr><td>05</td><td class="mono">ZE4_HORA</td><td>C</td><td class="num">8</td><td class="num">0</td><td>Hora Lanc.</td><td>Hora do lancamento</td><td class="mono">entries[].entryDate</td></tr>
+    <tr><td>06</td><td class="mono">ZE4_TIPMOV</td><td>C</td><td class="num">1</td><td class="num">0</td><td>Tipo Mov.</td><td>C=Credito;D=Debito</td><td>Sinal de <code>entries[].value</code></td></tr>
+    <tr><td>07</td><td class="mono">ZE4_VALOR</td><td>N</td><td class="num">16</td><td class="num">2</td><td>Valor</td><td>Valor sem sinal</td><td class="mono">entries[].value</td></tr>
+    <tr><td>08</td><td class="mono">ZE4_TPFIT</td><td>C</td><td class="num">40</td><td class="num">0</td><td>Tipo FitBank</td><td>Categoria FitBank</td><td class="mono">entries[].type</td></tr>
+    <tr><td>09</td><td class="mono">ZE4_OPTYPE</td><td>N</td><td class="num">6</td><td class="num">0</td><td>Cod Operacao</td><td>operationType FitBank</td><td class="mono">entries[].operationType</td></tr>
+    <tr><td>10</td><td class="mono">ZE4_SUBTIP</td><td>N</td><td class="num">6</td><td class="num">0</td><td>Subtipo</td><td>Subtipo FitBank</td><td class="mono">entries[].subtype</td></tr>
+    <tr><td>11</td><td class="mono">ZE4_DESCRI</td><td>C</td><td class="num">100</td><td class="num">0</td><td>Descricao</td><td>Descricao do lancamento</td><td class="mono">entries[].description</td></tr>
+    <tr><td>12</td><td class="mono">ZE4_DOCNUM</td><td>C</td><td class="num">64</td><td class="num">0</td><td>Num Docto</td><td>Numero do documento FitBank</td><td class="mono">entries[].documentNumber</td></tr>
+    <tr><td>13</td><td class="mono">ZE4_STATUS</td><td>C</td><td class="num">1</td><td class="num">0</td><td>Status</td><td>1=Pendente;2=Processado;3=Conciliado;4=Erro</td><td>Grava <code>1</code></td></tr>
+  </table>
+  </div>
+  <div class="note"><code>ZE4_DOCNUM</code> é a chave da conciliação com títulos <code>TITULOPAGAR</code> de <code>pagador = "ECURO"</code> (<code>pagamento.documento</code>): essas linhas devem ser conciliadas, nunca contabilizadas de novo.</div>
+</section>
+
+<section id="indices">
+  <h2>Índices (SIX)</h2>
+  <table>
+    <tr><th>Tabela</th><th>Ordem</th><th>Chave</th><th>Uso</th></tr>
+    <tr><td class="mono">ZE3</td><td>1</td><td class="mono">ZE3_FILIAL+ZE3_NUMCTR</td><td>Controle de duplicidade (obrigatório, usado pelo fonte)</td></tr>
+    <tr><td class="mono">ZE3</td><td>2</td><td class="mono">ZE3_FILIAL+ZE3_CNPJ+DTOS(ZE3_DATA)</td><td>Consulta por clínica e dia</td></tr>
+    <tr><td class="mono">ZE3</td><td>3</td><td class="mono">ZE3_FILIAL+ZE3_STATUS+DTOS(ZE3_DATA)</td><td>Leitura dos pendentes (Processar os dados - segunda etapa)</td></tr>
+    <tr><td class="mono">ZE4</td><td>1</td><td class="mono">ZE4_FILIAL+ZE4_NUMCTR+ZE4_ITEM</td><td>Lançamentos de um extrato (obrigatório, usado no upsert)</td></tr>
+    <tr><td class="mono">ZE4</td><td>2</td><td class="mono">ZE4_FILIAL+ZE4_DOCNUM</td><td>Conciliação por documentNumber</td></tr>
+  </table>
+</section>
+
+<section id="parametro">
+  <h2>Parâmetro MV_XEXTUPS</h2>
+  <p>Tipo L, opcional (se não existir na SX6 assume <code>.F.</code>). Trata a regra de correção que ainda está <b>pendente de definição da GCI</b> (pergunta 5 da especificação):</p>
+  <table>
+    <tr><th>Valor</th><th>numctrl repetido</th></tr>
+    <tr><td class="mono">.F.</td><td>Responde 400 "Json ja enviado com este numero de controle" (o Ecuro trata como aceito). Nada é alterado.</td></tr>
+    <tr><td class="mono">.T.</td><td>Upsert: se <code>ZE3_STATUS = 1</code>, apaga os lançamentos da ZE4, regrava cabeçalho e lançamentos e responde 201. Se já processado, responde 400 recusando a correção.</td></tr>
+  </table>
+</section>
+
+<section id="teste">
+  <h2>Teste no Postman</h2>
+  <ol class="flow">
+    <li>Método <b>POST</b>, URL <code>https://escritorio135422.protheus.cloudtotvs.com.br:4050/rest/EXTRATOBANCARIO</code>.</li>
+    <li><b>Authorization</b>: Basic Auth (usuário e senha do REST do Protheus).</li>
+    <li><b>Body</b>: <i>raw</i> → <i>JSON</i>, cole o exemplo trocando o <code>numctrl</code>.</li>
+    <li>Envie: retorno <b>201</b> com <code>"Mensagem": "Pedido com sucesso, numero de controle: …"</code>.</li>
+    <li>Envie de novo: retorno <b>400</b> "Json ja enviado…" (com <code>MV_XEXTUPS = .F.</code>).</li>
+    <li>Confira ZE3/ZE4 e o log <code>[EXTRATOBANCARIO]</code> no <code>console.log</code>.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

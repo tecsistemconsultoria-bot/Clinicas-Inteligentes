@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CIFINW02 - Documentação da API de Baixas de Títulos a Pagar</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1f2933; --muted: #5f6b7a;
+    --border: #dde2e8; --accent: #1d4ed8; --accent-soft: #e8eefc;
+    --ok: #15803d; --ok-soft: #e7f6ec; --warn: #b45309; --warn-soft: #fdf3e2;
+    --err: #b91c1c; --err-soft: #fdecec; --code-bg: #0f172a; --code-text: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; font-size: 15px; }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 28px 40px 22px; }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; color: var(--muted); }
+  .layout { display: flex; max-width: 1280px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: flex-start; width: 230px; padding: 24px 16px 24px 24px; flex-shrink: 0; }
+  nav a { display: block; color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; }
+  nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  main { flex: 1; padding: 24px 40px 60px 16px; min-width: 0; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 22px 26px; margin-bottom: 22px; }
+  h2 { margin: 0 0 14px; font-size: 19px; }
+  h3 { margin: 22px 0 8px; font-size: 16px; }
+  p { margin: 8px 0; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); color: var(--code-text); padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.5; margin: 10px 0; }
+  pre code { background: none; padding: 0; color: inherit; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; }
+  th, td { border-bottom: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #f1f4f8; font-weight: 600; white-space: nowrap; }
+  td.mono, th.mono { font-family: Consolas, "Courier New", monospace; font-size: 13px; white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 14px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .get { background: var(--ok-soft); color: var(--ok); }
+  .s2 { background: var(--ok-soft); color: var(--ok); }
+  .s4 { background: var(--warn-soft); color: var(--warn); }
+  .s5 { background: var(--err-soft); color: var(--err); }
+  .note { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  .alert { border-left: 4px solid var(--warn); background: var(--warn-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  ol.flow { padding-left: 20px; margin: 8px 0; }
+  ol.flow li { margin: 5px 0; }
+  @media (max-width: 860px) { nav { display: none; } main { padding: 16px; } header { padding: 20px 16px; } }
+  @media print { nav { display: none; } body { background: #fff; } section { border: none; padding: 0; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CIFINW02 — API de consulta de baixas de títulos a pagar</h1>
+  <p>Consulta Protheus → integração · Fonte <code>CIFINW02.prw</code> · Serviço <code>TITULOSPAGOS</code> · Tabela <code>SE5</code></p>
+</header>
+
+<div class="layout">
+<nav>
+  <a href="#visao">Visão geral</a>
+  <a href="#parametros">Parâmetros</a>
+  <a href="#exemplos">Exemplos de chamada</a>
+  <a href="#retorno">Retorno (JSON)</a>
+  <a href="#campos">Campos retornados</a>
+  <a href="#regras">Regras de seleção</a>
+  <a href="#paginacao">Paginação</a>
+  <a href="#respostas">Respostas</a>
+  <a href="#sql">Query SQL equivalente</a>
+  <a href="#teste">Teste no Postman</a>
+</nav>
+
+<main>
+
+<section id="visao">
+  <h2>Visão geral</h2>
+  <p>A API devolve as baixas de títulos a pagar do Protheus (tabela <code>SE5</code>), com filtro opcional de data de pagamento e filial e com paginação. Cada item do retorno é <b>uma baixa</b>: um título pago em várias vezes aparece em várias linhas, uma por sequência.</p>
+  <div class="kv">
+    <div>Método</div><div><span class="badge get">GET</span></div>
+    <div>URL</div><div><code>https://escritorio135422.protheus.cloudtotvs.com.br:4050/rest/TITULOSPAGOS</code></div>
+    <div>Autenticação</div><div>Basic Auth (usuário e senha do REST do Protheus)</div>
+    <div>Body</div><div>Nenhum. Os filtros vão na query string.</div>
+    <div>Retorno</div><div><code>application/json</code>, UTF-8</div>
+  </div>
+  <div class="note">Baixas canceladas e estornadas também são retornadas, sinalizadas nos campos <code>cancelada</code> e <code>estornada</code>. A lista vem ordenada por data de pagamento, filial, fornecedor, título e sequência.</div>
+</section>
+
+<section id="parametros">
+  <h2>Parâmetros</h2>
+  <p>Todos os parâmetros são <b>opcionais</b>. Parâmetro não enviado, ou enviado vazio, não filtra.</p>
+  <table>
+    <tr><th>Parâmetro</th><th>Filtro / uso</th><th>Padrão</th></tr>
+    <tr><td class="mono">pagamentoDe</td><td><code>E5_DATA &gt;=</code> valor (<code>AAAA-MM-DD</code> ou <code>AAAAMMDD</code>)</td><td>sem filtro</td></tr>
+    <tr><td class="mono">pagamentoAte</td><td><code>E5_DATA &lt;=</code> valor (<code>AAAA-MM-DD</code> ou <code>AAAAMMDD</code>)</td><td>sem filtro</td></tr>
+    <tr><td class="mono">filial</td><td><code>E5_FILIAL =</code> valor</td><td>todas as filiais</td></tr>
+    <tr><td class="mono">page</td><td>Página a retornar</td><td>1</td></tr>
+    <tr><td class="mono">pageSize</td><td>Registros por página (máximo 500)</td><td>50</td></tr>
+  </table>
+  <h3>Validações</h3>
+  <ul>
+    <li>Data em formato inválido em <code>pagamentoDe</code> ou <code>pagamentoAte</code> retorna <b>400</b>.</li>
+    <li>Se <code>pagamentoDe</code> for maior que <code>pagamentoAte</code>, retorna <b>400</b>.</li>
+    <li><code>page</code> menor que 1 vira 1. <code>pageSize</code> menor que 1 vira 50 e maior que 500 vira 500.</li>
+  </ul>
+</section>
+
+<section id="exemplos">
+  <h2>Exemplos de chamada</h2>
+  <h3>Baixas de um período (primeira página, 50 registros)</h3>
+<pre><code>GET /rest/TITULOSPAGOS?pagamentoDe=2026-12-01&amp;pagamentoAte=2026-12-31</code></pre>
+  <h3>Período e filial, 500 por página</h3>
+<pre><code>GET /rest/TITULOSPAGOS?pagamentoDe=2026-12-01&amp;pagamentoAte=2026-12-31&amp;filial=01&amp;page=1&amp;pageSize=500</code></pre>
+  <h3>Segunda página</h3>
+<pre><code>GET /rest/TITULOSPAGOS?pagamentoDe=2026-12-01&amp;pagamentoAte=2026-12-31&amp;page=2&amp;pageSize=500</code></pre>
+  <div class="note">Recomenda-se sempre informar o período de pagamento para evitar consultas muito grandes.</div>
+</section>
+
+<section id="retorno">
+  <h2>Retorno (JSON)</h2>
+<pre><code>{
+  "page": 1,
+  "pageSize": 50,
+  "total": 37,
+  "hasNext": false,
+  "items": [
+    {
+      "filial": "01",
+      "chaveTitulo": "01NF 000012345A  NF 00012301",
+      "prefixo": "NF",
+      "numeroTitulo": "000012345",
+      "parcela": "A",
+      "tipo": "NF",
+      "codigoFornecedor": "000123",
+      "lojaFornecedor": "01",
+      "nomeFornecedor": "FORNECEDOR EXEMPLO LTDA",
+      "cnpj": "12345678000199",
+      "dataPagamento": "2026-12-05",
+      "dataDisponivel": "2026-12-05",
+      "valorPago": 1520.3,
+      "valorJuros": 15.2,
+      "valorMulta": 5.1,
+      "valorDesconto": 0,
+      "banco": "341",
+      "agencia": "1234",
+      "conta": "56789",
+      "tipoDocumento": "VL",
+      "motivoBaixa": "NOR",
+      "sequencia": "01",
+      "situacao": "",
+      "cancelada": false,
+      "estornada": false
+    }
+  ]
+}</code></pre>
+  <p>Os valores de exemplo são ilustrativos.</p>
+</section>
+
+<section id="campos">
+  <h2>Campos retornados</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>JSON</th><th>Campo</th><th>Tipo JSON</th><th>Descrição</th></tr>
+    <tr><td class="mono">filial</td><td class="mono">E5_FILIAL</td><td>texto</td><td>Filial da baixa</td></tr>
+    <tr><td class="mono">chaveTitulo</td><td class="mono">—</td><td>texto</td><td>Chave do título: filial + prefixo + número + parcela + tipo + fornecedor + loja (tamanhos fixos, com espaços)</td></tr>
+    <tr><td class="mono">prefixo</td><td class="mono">E5_PREFIXO</td><td>texto</td><td>Prefixo do título</td></tr>
+    <tr><td class="mono">numeroTitulo</td><td class="mono">E5_NUMERO</td><td>texto</td><td>Número do título</td></tr>
+    <tr><td class="mono">parcela</td><td class="mono">E5_PARCELA</td><td>texto</td><td>Parcela do título</td></tr>
+    <tr><td class="mono">tipo</td><td class="mono">E5_TIPO</td><td>texto</td><td>Tipo do título</td></tr>
+    <tr><td class="mono">codigoFornecedor</td><td class="mono">E5_CLIFOR</td><td>texto</td><td>Código do fornecedor</td></tr>
+    <tr><td class="mono">lojaFornecedor</td><td class="mono">E5_LOJA</td><td>texto</td><td>Loja do fornecedor</td></tr>
+    <tr><td class="mono">nomeFornecedor</td><td class="mono">A2_NOME</td><td>texto</td><td>Razão social do fornecedor</td></tr>
+    <tr><td class="mono">cnpj</td><td class="mono">A2_CGC</td><td>texto</td><td>CNPJ/CPF do fornecedor</td></tr>
+    <tr><td class="mono">dataPagamento</td><td class="mono">E5_DATA</td><td>texto</td><td>Data do pagamento (<code>AAAA-MM-DD</code>). Campo usado no filtro de período</td></tr>
+    <tr><td class="mono">dataDisponivel</td><td class="mono">E5_DTDISPO</td><td>texto</td><td>Data de disponibilidade bancária (<code>AAAA-MM-DD</code>)</td></tr>
+    <tr><td class="mono">valorPago</td><td class="mono">E5_VALOR</td><td>número</td><td>Valor pago na baixa</td></tr>
+    <tr><td class="mono">valorJuros</td><td class="mono">E5_VLJUROS</td><td>número</td><td>Juros da baixa</td></tr>
+    <tr><td class="mono">valorMulta</td><td class="mono">E5_VLMULTA</td><td>número</td><td>Multa da baixa</td></tr>
+    <tr><td class="mono">valorDesconto</td><td class="mono">E5_VLDESCO</td><td>número</td><td>Desconto da baixa</td></tr>
+    <tr><td class="mono">banco</td><td class="mono">E5_BANCO</td><td>texto</td><td>Código do banco</td></tr>
+    <tr><td class="mono">agencia</td><td class="mono">E5_AGENCIA</td><td>texto</td><td>Agência</td></tr>
+    <tr><td class="mono">conta</td><td class="mono">E5_CONTA</td><td>texto</td><td>Conta corrente</td></tr>
+    <tr><td class="mono">tipoDocumento</td><td class="mono">E5_TIPODOC</td><td>texto</td><td>Tipo do documento da baixa (<code>VL</code>, <code>BA</code>, <code>V2</code>, <code>CP</code>)</td></tr>
+    <tr><td class="mono">motivoBaixa</td><td class="mono">E5_MOTBX</td><td>texto</td><td>Motivo da baixa (ex.: <code>NOR</code> normal, <code>CMP</code> compensação)</td></tr>
+    <tr><td class="mono">sequencia</td><td class="mono">E5_SEQ</td><td>texto</td><td>Sequência da baixa dentro do título</td></tr>
+    <tr><td class="mono">situacao</td><td class="mono">E5_SITUACA</td><td>texto</td><td>Situação do movimento como gravada no Protheus (vazio = normal)</td></tr>
+    <tr><td class="mono">cancelada</td><td class="mono">E5_SITUACA</td><td>lógico</td><td><code>true</code> quando a situação é <code>C</code>, <code>E</code> ou <code>X</code>; senão <code>false</code></td></tr>
+    <tr><td class="mono">estornada</td><td class="mono">SE5 (ES)</td><td>lógico</td><td><code>true</code> quando existe movimento de estorno (<code>E5_TIPODOC = 'ES'</code>) para o mesmo título e sequência; senão <code>false</code></td></tr>
+  </table>
+  </div>
+</section>
+
+<section id="regras">
+  <h2>Regras de seleção</h2>
+  <ul>
+    <li>Somente movimentos de contas a pagar (<code>E5_RECPAG = 'P'</code>) ligados a um título.</li>
+    <li>Somente movimentos de baixa: <code>E5_TIPODOC</code> igual a <code>VL</code>, <code>BA</code>, <code>V2</code> ou <code>CP</code>.</li>
+    <li>As linhas auxiliares de juros, multa e desconto (<code>JR</code>, <code>MT</code>, <code>DC</code>...) não são listadas: os valores já vêm na própria baixa.</li>
+    <li>O movimento de estorno (<code>ES</code>) não é listado: ele marca a baixa original com <code>estornada = true</code>.</li>
+    <li>Títulos de abatimento (tipos terminados em <code>-</code>, como <code>AB-</code>, <code>IR-</code>, <code>PI-</code>) são ignorados.</li>
+    <li>Registros deletados (<code>D_E_L_E_T_ = '*'</code>) não são retornados.</li>
+  </ul>
+  <div class="alert">Os códigos de tipo de documento e de situação são os padrões do Protheus. Se o ambiente usar códigos customizados, a regra precisa ser revista.</div>
+</section>
+
+<section id="paginacao">
+  <h2>Paginação</h2>
+  <table>
+    <tr><th>Campo</th><th>Descrição</th></tr>
+    <tr><td class="mono">page</td><td>Página retornada</td></tr>
+    <tr><td class="mono">pageSize</td><td>Registros por página</td></tr>
+    <tr><td class="mono">total</td><td>Total de registros encontrados com os filtros (todas as páginas)</td></tr>
+    <tr><td class="mono">hasNext</td><td><code>true</code> se ainda existem registros nas próximas páginas</td></tr>
+    <tr><td class="mono">items</td><td>Lista de baixas da página</td></tr>
+  </table>
+  <p>Para ler tudo: comece com <code>page=1</code> e vá incrementando enquanto <code>hasNext</code> for <code>true</code>.</p>
+</section>
+
+<section id="respostas">
+  <h2>Respostas</h2>
+  <table>
+    <tr><th>HTTP</th><th>Quando ocorre</th></tr>
+    <tr><td><span class="badge s2">200</span></td><td>Consulta realizada com sucesso (sem registros: <code>total = 0</code> e <code>items</code> vazio)</td></tr>
+    <tr><td><span class="badge s4">400</span></td><td>Data inválida ou <code>pagamentoDe</code> &gt; <code>pagamentoAte</code></td></tr>
+    <tr><td><span class="badge s4">401</span></td><td>Usuário ou senha do Basic Auth inválidos (tratado pelo próprio REST do Protheus)</td></tr>
+    <tr><td><span class="badge s4">404</span></td><td>Serviço não encontrado: fonte não compilado no ambiente do REST, REST não reiniciado ou método diferente de GET</td></tr>
+    <tr><td><span class="badge s5">500</span></td><td>Erro interno no Protheus</td></tr>
+  </table>
+  <h3>Erro (400)</h3>
+<pre><code>{
+  "code": 400,
+  "message": "Parametro pagamentoDe invalido. Use o formato AAAA-MM-DD."
+}</code></pre>
+<pre><code>{
+  "code": 400,
+  "message": "Parametro pagamentoDe maior que pagamentoAte."
+}</code></pre>
+</section>
+
+<section id="sql">
+  <h2>Query SQL equivalente</h2>
+  <p>Query executada pela API com período informado, na primeira página (empresa 01, tabelas <code>SE5010</code> e <code>SA2010</code>):</p>
+<pre><code>SELECT * FROM (
+    SELECT SE5.E5_FILIAL, SE5.E5_PREFIXO, SE5.E5_NUMERO, SE5.E5_PARCELA, SE5.E5_TIPO,
+           SE5.E5_CLIFOR, SE5.E5_LOJA,
+           ISNULL(SA2.A2_NOME, ' ') AS NOMEFOR,
+           ISNULL(SA2.A2_CGC, ' ')  AS CNPJ,
+           SE5.E5_DATA, SE5.E5_DTDISPO, SE5.E5_VALOR,
+           SE5.E5_VLJUROS, SE5.E5_VLMULTA, SE5.E5_VLDESCO,
+           SE5.E5_BANCO, SE5.E5_AGENCIA, SE5.E5_CONTA,
+           SE5.E5_TIPODOC, SE5.E5_MOTBX, SE5.E5_SEQ, SE5.E5_SITUACA,
+           CASE WHEN EXISTS ( SELECT 1 FROM SE5010 EST
+                               WHERE EST.E5_FILIAL  = SE5.E5_FILIAL
+                                 AND EST.E5_PREFIXO = SE5.E5_PREFIXO
+                                 AND EST.E5_NUMERO  = SE5.E5_NUMERO
+                                 AND EST.E5_PARCELA = SE5.E5_PARCELA
+                                 AND EST.E5_TIPO    = SE5.E5_TIPO
+                                 AND EST.E5_CLIFOR  = SE5.E5_CLIFOR
+                                 AND EST.E5_LOJA    = SE5.E5_LOJA
+                                 AND EST.E5_SEQ     = SE5.E5_SEQ
+                                 AND EST.E5_TIPODOC = 'ES'
+                                 AND EST.D_E_L_E_T_ = ' ' )
+                THEN 'S' ELSE 'N' END AS ESTORNADA,
+           ROW_NUMBER() OVER (ORDER BY SE5.E5_DATA, SE5.E5_FILIAL, SE5.E5_CLIFOR, SE5.E5_LOJA,
+                                       SE5.E5_PREFIXO, SE5.E5_NUMERO, SE5.E5_PARCELA, SE5.E5_TIPO,
+                                       SE5.E5_SEQ, SE5.R_E_C_N_O_) AS LINHA,
+           COUNT(*) OVER () AS TOTAL
+      FROM SE5010 SE5
+      LEFT JOIN SA2010 SA2
+        ON SA2.A2_FILIAL  = '  '
+       AND SA2.A2_COD     = SE5.E5_CLIFOR
+       AND SA2.A2_LOJA    = SE5.E5_LOJA
+       AND SA2.D_E_L_E_T_ = ' '
+     WHERE SE5.D_E_L_E_T_ = ' '
+       AND SE5.E5_RECPAG  = 'P'
+       AND SE5.E5_NUMERO <> ' '
+       AND SE5.E5_TIPODOC IN ('VL','BA','V2','CP')
+       AND SE5.E5_TIPO NOT LIKE '%-'
+       AND SE5.E5_DATA &gt;= '20261201'
+       AND SE5.E5_DATA &lt;= '20261231'
+) TMP
+WHERE TMP.LINHA BETWEEN 1 AND 50
+ORDER BY TMP.LINHA</code></pre>
+  <p>O filtro de filial, quando informado, entra no <code>WHERE</code> interno:</p>
+<pre><code>   AND SE5.E5_FILIAL = '01'</code></pre>
+  <div class="note">O join com a <code>SA2</code> segue o compartilhamento da tabela: se a SA2 for compartilhada usa a filial em branco; senão usa o início de <code>E5_FILIAL</code>.</div>
+</section>
+
+<section id="teste">
+  <h2>Teste no Postman</h2>
+  <ol class="flow">
+    <li>Método <b>GET</b>, URL <code>https://escritorio135422.protheus.cloudtotvs.com.br:4050/rest/TITULOSPAGOS</code>.</li>
+    <li>Na aba <b>Authorization</b>, escolha <i>Basic Auth</i> e informe o usuário e a senha do REST.</li>
+    <li>Na aba <b>Body</b>, deixe <i>none</i>.</li>
+    <li>Na aba <b>Params</b>, informe <code>pagamentoDe</code>, <code>pagamentoAte</code> e os demais filtros desejados (opcional).</li>
+    <li>Envie. O retorno esperado é <b>200</b> com a lista em <code>items</code>.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

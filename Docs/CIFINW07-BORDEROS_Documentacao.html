@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CIFINW07 - Documentação da API de Borderôs</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1f2933; --muted: #5f6b7a;
+    --border: #dde2e8; --accent: #1d4ed8; --accent-soft: #e8eefc;
+    --ok: #15803d; --ok-soft: #e7f6ec; --warn: #b45309; --warn-soft: #fdf3e2;
+    --err: #b91c1c; --err-soft: #fdecec; --code-bg: #0f172a; --code-text: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; font-size: 15px; }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 28px 40px 22px; }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; color: var(--muted); }
+  .layout { display: flex; max-width: 1280px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: flex-start; width: 230px; padding: 24px 16px 24px 24px; flex-shrink: 0; }
+  nav a { display: block; color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; }
+  nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  main { flex: 1; padding: 24px 40px 60px 16px; min-width: 0; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 22px 26px; margin-bottom: 22px; }
+  h2 { margin: 0 0 14px; font-size: 19px; }
+  h3 { margin: 22px 0 8px; font-size: 16px; }
+  p { margin: 8px 0; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); color: var(--code-text); padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.5; margin: 10px 0; }
+  pre code { background: none; padding: 0; color: inherit; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; }
+  th, td { border-bottom: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #f1f4f8; font-weight: 600; white-space: nowrap; }
+  td.mono, th.mono { font-family: Consolas, "Courier New", monospace; font-size: 13px; white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 14px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .get { background: var(--ok-soft); color: var(--ok); }
+  .s2 { background: var(--ok-soft); color: var(--ok); }
+  .s4 { background: var(--warn-soft); color: var(--warn); }
+  .s5 { background: var(--err-soft); color: var(--err); }
+  .note { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  .alert { border-left: 4px solid var(--warn); background: var(--warn-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  ol.flow { padding-left: 20px; margin: 8px 0; }
+  ol.flow li { margin: 5px 0; }
+  @media (max-width: 860px) { nav { display: none; } main { padding: 16px; } header { padding: 20px 16px; } }
+  @media print { nav { display: none; } body { background: #fff; } section { border: none; padding: 0; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CIFINW07 — API de consulta de borderôs</h1>
+  <p>Consulta Protheus → integração · Fonte <code>CIFINW07.prw</code> · Serviço <code>CIBORDEROS</code> · Tabelas <code>SEA</code>, <code>SE1</code> e <code>SE2</code></p>
+</header>
+
+<div class="layout">
+<nav>
+  <a href="#visao">Visão geral</a>
+  <a href="#parametros">Parâmetros</a>
+  <a href="#exemplos">Exemplos de chamada</a>
+  <a href="#retorno">Retorno (JSON)</a>
+  <a href="#campos">Campos retornados</a>
+  <a href="#paginacao">Paginação</a>
+  <a href="#respostas">Respostas</a>
+  <a href="#sql">Query SQL equivalente</a>
+  <a href="#teste">Teste no Postman</a>
+</nav>
+
+<main>
+
+<section id="visao">
+  <h2>Visão geral</h2>
+  <p>A API devolve os títulos que estão em borderô (tabela <code>SEA</code>), com os dados bancários do borderô e as datas e o valor do título. Cada item do retorno é um título dentro de um borderô. Os filtros são opcionais, e o retorno é paginado.</p>
+  <div class="kv">
+    <div>Método</div><div><span class="badge get">GET</span></div>
+    <div>URL</div><div><code>https://escritorio135422.protheus.cloudtotvs.com.br:4050/rest/CIBORDEROS</code></div>
+    <div>Autenticação</div><div>Basic Auth (usuário e senha do REST do Protheus)</div>
+    <div>Body</div><div>Nenhum. Os filtros vão na query string.</div>
+    <div>Retorno</div><div><code>application/json</code>, UTF-8</div>
+  </div>
+  <h3>De onde vem o título</h3>
+  <table>
+    <tr><th>Carteira (EA_CART)</th><th>Tabela do título</th><th>Chave usada na ligação com a SEA</th></tr>
+    <tr><td><code>P</code> (pagar)</td><td class="mono">SE2</td><td>Filial de origem, prefixo, número, parcela, tipo, fornecedor e loja</td></tr>
+    <tr><td><code>R</code> (receber)</td><td class="mono">SE1</td><td>Filial de origem, prefixo, número, parcela e tipo</td></tr>
+  </table>
+  <div class="note">Só aparece o que tem registro na <code>SEA</code> <b>e</b> título correspondente na <code>SE1</code> ou <code>SE2</code>. Título sem borderô e borderô sem título encontrado não são retornados. Registros excluídos são ignorados nas três tabelas.</div>
+  <div class="note">A lista vem ordenada por data do borderô, número do borderô, filial de origem, prefixo, número, parcela e tipo.</div>
+</section>
+
+<section id="parametros">
+  <h2>Parâmetros</h2>
+  <p>Todos os parâmetros são <b>opcionais</b>. Parâmetro não enviado, ou enviado vazio, não filtra.</p>
+  <table>
+    <tr><th>Parâmetro</th><th>Filtro / uso</th><th>Padrão</th></tr>
+    <tr><td class="mono">filialDe</td><td><code>EA_FILORIG &gt;=</code> valor (filial de origem inicial)</td><td>sem filtro</td></tr>
+    <tr><td class="mono">filialAte</td><td><code>EA_FILORIG &lt;=</code> valor (filial de origem final)</td><td>sem filtro</td></tr>
+    <tr><td class="mono">dataBorderoDe</td><td><code>EA_DATABOR &gt;=</code> valor (<code>AAAA-MM-DD</code> ou <code>AAAAMMDD</code>)</td><td>sem filtro</td></tr>
+    <tr><td class="mono">dataBorderoAte</td><td><code>EA_DATABOR &lt;=</code> valor (<code>AAAA-MM-DD</code> ou <code>AAAAMMDD</code>)</td><td>sem filtro</td></tr>
+    <tr><td class="mono">numeroBordero</td><td><code>EA_NUMBOR =</code> valor (número exato do borderô)</td><td>sem filtro</td></tr>
+    <tr><td class="mono">carteira</td><td><code>EA_CART =</code> valor: <code>P</code> (pagar) ou <code>R</code> (receber)</td><td>as duas</td></tr>
+    <tr><td class="mono">page</td><td>Página a retornar</td><td>1</td></tr>
+    <tr><td class="mono">pageSize</td><td>Registros por página (máximo 500)</td><td>50</td></tr>
+  </table>
+  <h3>Validações</h3>
+  <ul>
+    <li>Data em formato inválido retorna <b>400</b>.</li>
+    <li><code>carteira</code> diferente de <code>P</code> ou <code>R</code> retorna <b>400</b>. Pode ser enviada em minúsculo.</li>
+    <li><code>page</code> menor que 1 vira 1. <code>pageSize</code> menor que 1 vira 50 e maior que 500 vira 500.</li>
+    <li>Aspas simples são removidas dos parâmetros de texto.</li>
+  </ul>
+</section>
+
+<section id="exemplos">
+  <h2>Exemplos de chamada</h2>
+  <h3>Todos os borderôs (primeira página, 50 registros)</h3>
+<pre><code>GET /rest/CIBORDEROS</code></pre>
+  <h3>Borderôs a pagar de um período</h3>
+<pre><code>GET /rest/CIBORDEROS?dataBorderoDe=2026-11-01&amp;dataBorderoAte=2026-11-30&amp;carteira=P</code></pre>
+  <h3>Um borderô específico</h3>
+<pre><code>GET /rest/CIBORDEROS?numeroBordero=XRM4BL</code></pre>
+  <h3>Uma filial de origem, 500 por página</h3>
+<pre><code>GET /rest/CIBORDEROS?filialDe=030301&amp;filialAte=030301&amp;page=1&amp;pageSize=500</code></pre>
+</section>
+
+<section id="retorno">
+  <h2>Retorno (JSON)</h2>
+<pre><code>{
+  "page": 1,
+  "pageSize": 50,
+  "total": 1,
+  "hasNext": false,
+  "items": [
+    {
+      "filial": "010101",
+      "filialOrigem": "010101",
+      "prefixo": "DEN",
+      "numeroTitulo": "000000123",
+      "parcela": "",
+      "banco": "237",
+      "agencia": "0001",
+      "numeroConta": "123456",
+      "numeroBordero": "000001",
+      "dataBordero": "2026-11-12",
+      "tipo": "NF",
+      "carteira": "P",
+      "codigoFornecedor": "000001",
+      "lojaFornecedor": "01",
+      "modelo": "45",
+      "tipoPagamento": "20",
+      "transferencia": "S",
+      "dataBorderoTitulo": "2026-11-12",
+      "dataVencimento": "2026-11-13",
+      "dataVencimentoOriginal": "2026-11-13",
+      "valor": 1500.75
+    }
+  ]
+}</code></pre>
+  <p>Os valores de exemplo são ilustrativos.</p>
+</section>
+
+<section id="campos">
+  <h2>Campos retornados</h2>
+  <h3>Borderô (SEA)</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>JSON</th><th>Campo SEA</th><th>Tipo JSON</th><th>Descrição</th></tr>
+    <tr><td class="mono">filial</td><td class="mono">EA_FILIAL</td><td>texto</td><td>Filial do registro do borderô</td></tr>
+    <tr><td class="mono">filialOrigem</td><td class="mono">EA_FILORIG</td><td>texto</td><td>Filial de origem do título</td></tr>
+    <tr><td class="mono">prefixo</td><td class="mono">EA_PREFIXO</td><td>texto</td><td>Prefixo do título</td></tr>
+    <tr><td class="mono">numeroTitulo</td><td class="mono">EA_NUM</td><td>texto</td><td>Número do título</td></tr>
+    <tr><td class="mono">parcela</td><td class="mono">EA_PARCELA</td><td>texto</td><td>Parcela do título</td></tr>
+    <tr><td class="mono">banco</td><td class="mono">EA_PORTADO</td><td>texto</td><td>Código do banco (portador)</td></tr>
+    <tr><td class="mono">agencia</td><td class="mono">EA_AGEDEP</td><td>texto</td><td>Agência</td></tr>
+    <tr><td class="mono">numeroConta</td><td class="mono">EA_NUMCON</td><td>texto</td><td>Número da conta</td></tr>
+    <tr><td class="mono">numeroBordero</td><td class="mono">EA_NUMBOR</td><td>texto</td><td>Número do borderô</td></tr>
+    <tr><td class="mono">dataBordero</td><td class="mono">EA_DATABOR</td><td>texto</td><td>Data do borderô (<code>AAAA-MM-DD</code>)</td></tr>
+    <tr><td class="mono">tipo</td><td class="mono">EA_TIPO</td><td>texto</td><td>Tipo do título</td></tr>
+    <tr><td class="mono">carteira</td><td class="mono">EA_CART</td><td>texto</td><td><code>P</code> = pagar, <code>R</code> = receber</td></tr>
+    <tr><td class="mono">codigoFornecedor</td><td class="mono">EA_FORNECE</td><td>texto</td><td>Código do fornecedor</td></tr>
+    <tr><td class="mono">lojaFornecedor</td><td class="mono">EA_LOJA</td><td>texto</td><td>Loja do fornecedor</td></tr>
+    <tr><td class="mono">modelo</td><td class="mono">EA_MODELO</td><td>texto</td><td>Modelo de pagamento do borderô</td></tr>
+    <tr><td class="mono">tipoPagamento</td><td class="mono">EA_TIPOPAG</td><td>texto</td><td>Tipo de pagamento do borderô</td></tr>
+    <tr><td class="mono">transferencia</td><td class="mono">EA_TRANSF</td><td>texto</td><td>Conteúdo do campo de transferência (ex.: <code>S</code>)</td></tr>
+  </table>
+  </div>
+  <h3>Título (SE2 ou SE1)</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>JSON</th><th>Pagar (SE2)</th><th>Receber (SE1)</th><th>Tipo JSON</th><th>Descrição</th></tr>
+    <tr><td class="mono">dataBorderoTitulo</td><td class="mono">E2_DTBORDE</td><td class="mono">E1_DATABOR</td><td>texto</td><td>Data do borderô gravada no título</td></tr>
+    <tr><td class="mono">dataVencimento</td><td class="mono">E2_VENCTO</td><td class="mono">E1_VENCTO</td><td>texto</td><td>Vencimento do título</td></tr>
+    <tr><td class="mono">dataVencimentoOriginal</td><td class="mono">E2_VENCORI</td><td class="mono">E1_VENCORI</td><td>texto</td><td>Vencimento original do título</td></tr>
+    <tr><td class="mono">valor</td><td class="mono">E2_VALOR</td><td class="mono">E1_VALOR</td><td>número</td><td>Valor do título</td></tr>
+  </table>
+  </div>
+  <p>Datas saem no formato <code>AAAA-MM-DD</code>. Data não preenchida no Protheus sai como texto vazio (<code>""</code>).</p>
+  <div class="alert">Se o campo <code>E2_DTBORDE</code> não existir no dicionário do ambiente, <code>dataBorderoTitulo</code> sai vazio nos títulos a pagar. A data do borderô da SEA continua em <code>dataBordero</code>.</div>
+</section>
+
+<section id="paginacao">
+  <h2>Paginação</h2>
+  <table>
+    <tr><th>Campo</th><th>Descrição</th></tr>
+    <tr><td class="mono">page</td><td>Página retornada</td></tr>
+    <tr><td class="mono">pageSize</td><td>Registros por página</td></tr>
+    <tr><td class="mono">total</td><td>Total de registros encontrados com os filtros (todas as páginas)</td></tr>
+    <tr><td class="mono">hasNext</td><td><code>true</code> se ainda existem registros nas próximas páginas</td></tr>
+    <tr><td class="mono">items</td><td>Lista de títulos em borderô da página</td></tr>
+  </table>
+  <p>Para ler tudo: comece com <code>page=1</code> e vá incrementando enquanto <code>hasNext</code> for <code>true</code>.</p>
+  <div class="alert">Se a página pedida for maior que a última, <code>items</code> vem vazio e <code>total</code> vem 0.</div>
+</section>
+
+<section id="respostas">
+  <h2>Respostas</h2>
+  <table>
+    <tr><th>HTTP</th><th>Quando ocorre</th></tr>
+    <tr><td><span class="badge s2">200</span></td><td>Consulta realizada com sucesso. Sem registros, <code>items</code> vem vazio.</td></tr>
+    <tr><td><span class="badge s4">400</span></td><td>Data ou <code>carteira</code> inválida</td></tr>
+    <tr><td><span class="badge s4">401</span></td><td>Usuário ou senha do Basic Auth inválidos (tratado pelo próprio REST do Protheus)</td></tr>
+    <tr><td><span class="badge s4">404</span></td><td>Serviço não encontrado: fonte não compilado no ambiente do REST, REST não reiniciado ou método diferente de GET</td></tr>
+    <tr><td><span class="badge s5">500</span></td><td>Erro interno no Protheus</td></tr>
+  </table>
+  <h3>Erro (400)</h3>
+<pre><code>{
+  "code": 400,
+  "message": "Parametro carteira invalido. Use: P (pagar) ou R (receber)."
+}</code></pre>
+</section>
+
+<section id="sql">
+  <h2>Query SQL equivalente</h2>
+  <p>Query executada pela API sem filtros, na primeira página (exemplo com as tabelas da empresa 01):</p>
+<pre><code>SELECT * FROM (
+    SELECT SEA.EA_FILIAL, SEA.EA_FILORIG, SEA.EA_PREFIXO, SEA.EA_NUM, SEA.EA_PARCELA,
+           SEA.EA_PORTADO, SEA.EA_AGEDEP, SEA.EA_NUMCON, SEA.EA_NUMBOR, SEA.EA_DATABOR,
+           SEA.EA_TIPO, SEA.EA_CART, SEA.EA_FORNECE, SEA.EA_LOJA,
+           SEA.EA_MODELO, SEA.EA_TIPOPAG, SEA.EA_TRANSF,
+           CASE WHEN SEA.EA_CART = 'R' THEN ISNULL(SE1.E1_DATABOR, ' ') ELSE ISNULL(SE2.E2_DTBORDE, ' ') END AS TITBOR,
+           CASE WHEN SEA.EA_CART = 'R' THEN ISNULL(SE1.E1_VENCTO,  ' ') ELSE ISNULL(SE2.E2_VENCTO,  ' ') END AS VENCTO,
+           CASE WHEN SEA.EA_CART = 'R' THEN ISNULL(SE1.E1_VENCORI, ' ') ELSE ISNULL(SE2.E2_VENCORI, ' ') END AS VENCORI,
+           CASE WHEN SEA.EA_CART = 'R' THEN ISNULL(SE1.E1_VALOR, 0) ELSE ISNULL(SE2.E2_VALOR, 0) END AS VALOR,
+           ROW_NUMBER() OVER (ORDER BY SEA.EA_DATABOR, SEA.EA_NUMBOR, SEA.EA_FILORIG, SEA.EA_PREFIXO,
+                                       SEA.EA_NUM, SEA.EA_PARCELA, SEA.EA_TIPO, SEA.R_E_C_N_O_) AS LINHA,
+           COUNT(*) OVER () AS TOTAL
+      FROM SEA010 SEA
+      LEFT JOIN SE1010 SE1
+        ON SEA.EA_CART    = 'R'
+       AND SE1.E1_FILORIG = SEA.EA_FILORIG
+       AND SE1.E1_PREFIXO = SEA.EA_PREFIXO
+       AND SE1.E1_NUM     = SEA.EA_NUM
+       AND SE1.E1_PARCELA = SEA.EA_PARCELA
+       AND SE1.E1_TIPO    = SEA.EA_TIPO
+       AND SE1.D_E_L_E_T_ = ' '
+      LEFT JOIN SE2010 SE2
+        ON SEA.EA_CART    = 'P'
+       AND SE2.E2_FILORIG = SEA.EA_FILORIG
+       AND SE2.E2_PREFIXO = SEA.EA_PREFIXO
+       AND SE2.E2_NUM     = SEA.EA_NUM
+       AND SE2.E2_PARCELA = SEA.EA_PARCELA
+       AND SE2.E2_TIPO    = SEA.EA_TIPO
+       AND SE2.E2_FORNECE = SEA.EA_FORNECE
+       AND SE2.E2_LOJA    = SEA.EA_LOJA
+       AND SE2.D_E_L_E_T_ = ' '
+     WHERE SEA.D_E_L_E_T_ = ' '
+       AND (SE1.R_E_C_N_O_ IS NOT NULL OR SE2.R_E_C_N_O_ IS NOT NULL)
+) TMP
+WHERE TMP.LINHA BETWEEN 1 AND 50
+ORDER BY TMP.LINHA</code></pre>
+  <p>Os filtros, quando informados, entram no <code>WHERE</code> interno:</p>
+<pre><code>   AND SEA.EA_FILORIG &gt;= '030301'
+   AND SEA.EA_FILORIG &lt;= '030301'
+   AND SEA.EA_DATABOR &gt;= '20261101'
+   AND SEA.EA_DATABOR &lt;= '20261130'
+   AND SEA.EA_NUMBOR = 'XRM4BL'
+   AND SEA.EA_CART = 'P'</code></pre>
+</section>
+
+<section id="teste">
+  <h2>Teste no Postman</h2>
+  <ol class="flow">
+    <li>Método <b>GET</b>, URL <code>https://escritorio135422.protheus.cloudtotvs.com.br:4050/rest/CIBORDEROS</code>.</li>
+    <li>Na aba <b>Authorization</b>, escolha <i>Basic Auth</i> e informe o usuário e a senha do REST.</li>
+    <li>Na aba <b>Body</b>, deixe <i>none</i>.</li>
+    <li>Na aba <b>Params</b>, informe os filtros desejados (opcional).</li>
+    <li>Envie. O retorno esperado é <b>200</b> com a lista em <code>items</code>.</li>
+    <li>Compare um título com o Protheus: número do borderô, vencimento e valor.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>
