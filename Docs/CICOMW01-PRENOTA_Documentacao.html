@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRENOTA - Documentação da API de Documentos de Entrada</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1f2933; --muted: #5f6b7a;
+    --border: #dde2e8; --accent: #1d4ed8; --accent-soft: #e8eefc;
+    --ok: #15803d; --ok-soft: #e7f6ec; --warn: #b45309; --warn-soft: #fdf3e2;
+    --err: #b91c1c; --err-soft: #fdecec; --code-bg: #0f172a; --code-text: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; font-size: 15px; }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 28px 40px 22px; }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; color: var(--muted); }
+  .layout { display: flex; max-width: 1280px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: flex-start; width: 230px; padding: 24px 16px 24px 24px; flex-shrink: 0; }
+  nav a { display: block; color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; }
+  nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  main { flex: 1; padding: 24px 40px 60px 16px; min-width: 0; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 22px 26px; margin-bottom: 22px; }
+  h2 { margin: 0 0 14px; font-size: 19px; }
+  h3 { margin: 22px 0 8px; font-size: 16px; }
+  p { margin: 8px 0; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); color: var(--code-text); padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.5; margin: 10px 0; }
+  pre code { background: none; padding: 0; color: inherit; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; }
+  th, td { border-bottom: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #f1f4f8; font-weight: 600; white-space: nowrap; }
+  td.mono, th.mono { font-family: Consolas, "Courier New", monospace; font-size: 13px; white-space: nowrap; }
+  td.num { text-align: right; white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 14px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .post { background: var(--accent-soft); color: var(--accent); }
+  .s2 { background: var(--ok-soft); color: var(--ok); }
+  .s4 { background: var(--warn-soft); color: var(--warn); }
+  .s5 { background: var(--err-soft); color: var(--err); }
+  .note { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  .alert { border-left: 4px solid var(--warn); background: var(--warn-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  ol.flow { padding-left: 20px; margin: 8px 0; }
+  ol.flow li { margin: 5px 0; }
+  @media (max-width: 860px) { nav { display: none; } main { padding: 16px; } header { padding: 20px 16px; } }
+  @media print { nav { display: none; } body { background: #fff; } section { border: none; padding: 0; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>PRENOTA — API de recebimento de documentos de entrada</h1>
+  <p>Fontes <code>CICOMW01.prw</code> (API) e <code>CICOMW02.prw</code> (ExecAuto) · Tabelas intermediárias <code>ZE7</code> e <code>ZE8</code></p>
+</header>
+
+<div class="layout">
+<nav>
+  <a href="#visao">Visão geral</a>
+  <a href="#requisicao">Requisição (JSON)</a>
+  <a href="#validacoes">Validações</a>
+  <a href="#processamento">Como é processado</a>
+  <a href="#respostas">Respostas</a>
+  <a href="#ze7">Tabela ZE7</a>
+  <a href="#ze8">Tabela ZE8</a>
+  <a href="#indices">Índices</a>
+  <a href="#teste">Teste no Postman</a>
+</nav>
+
+<main>
+
+<section id="visao">
+  <h2>Visão geral</h2>
+  <div class="kv">
+    <div>Método</div><div><span class="badge post">POST</span></div>
+    <div>URL</div><div><code>https://escritorio135422.protheus.cloudtotvs.com.br:4050/rest/PRENOTA</code></div>
+    <div>Autenticação</div><div>Basic Auth (usuário e senha do REST do Protheus)</div>
+  </div>
+  <p>A API <b>somente grava</b> o JSON nas tabelas ZE7/ZE8, com status <code>1</code>. A geração do documento é feita em <b>chamada separada</b>, pela <code>U_CICOMW02</code> (outro ponto de entrada, menu ou schedule), que lê essas tabelas, executa o ExecAuto e grava o status.</p>
+  <table>
+    <tr><th>Campo <code>tes</code></th><th>Resultado</th><th>Rotina</th></tr>
+    <tr><td>Não informado em nenhum item</td><td>Pré-nota, sem classificação</td><td class="mono">MATA140</td></tr>
+    <tr><td>Informado em todos os itens</td><td>Documento de entrada já classificado</td><td class="mono">MATA103</td></tr>
+    <tr><td>Informado em parte dos itens</td><td>Recusado (400)</td><td>—</td></tr>
+  </table>
+  <div class="note">Atende notas do tipo <b>N (normal)</b> com formulário próprio = Não. Devolução, beneficiamento e complementos não são tratados.</div>
+</section>
+
+<section id="requisicao">
+  <h2>Requisição (JSON)</h2>
+<pre><code>{
+  "filial": "000101",
+  "fornecedor": { "cpf_cnpj": "22222222000191", "codigo": "000456", "loja": "01" },
+  "documento": {
+    "numero": "1234",
+    "serie": "1",
+    "especie": "NFS",
+    "emissao": "21/12/2026",
+    "chave_acesso": null,
+    "condicao_pagamento": "001",
+    "natureza": "20203005",
+    "frete": 0,
+    "seguro": 0,
+    "despesa": 0
+  },
+  "itens": [
+    {
+      "produto": "000001",
+      "quantidade": 10,
+      "valor_unitario": 25.5,
+      "valor_total": 255,
+      "valor_desconto": 0,
+      "tes": "001",
+      "armazem": "01",
+      "pedido": null,
+      "item_pedido": null,
+      "centro_custo": "10101",
+      "conta_contabil": null,
+      "lote": null,
+      "validade_lote": null
+    }
+  ]
+}</code></pre>
+  <p>Para gerar somente a pré-nota, envie <code>"tes": null</code> ou omita o campo em todos os itens.</p>
+</section>
+
+<section id="validacoes">
+  <h2>Validações (recusa com 400)</h2>
+  <table>
+    <tr><th>Campo</th><th>Regra</th></tr>
+    <tr><td class="mono">numctrl</td><td><b>Não enviar.</b> Gerado pela API: <code>NF-000001</code>, <code>NF-000002</code>… em sequência por filial, e devolvido na resposta 201. Se vier no JSON, é ignorado</td></tr>
+    <tr><td class="mono">fornecedor.cpf_cnpj + documento.numero + serie</td><td>Identificam a nota. Sem CNPJ ou número, a API recusa sem gravar. Reenvio da mesma nota (mesma filial, CNPJ, número e série): se já existe um envio aguardando ou gerado, recusa. Se os envios anteriores terminaram com erro ou recusa, o reenvio ganha um <code>numctrl</code> novo e os anteriores ficam guardados como histórico, sem alteração</td></tr>
+    <tr><td class="mono">filial</td><td>Obrigatória e existente no Protheus. Validada antes da gravação: inválida responde 400 sem gravar, pois compõe a chave da ZE7</td></tr>
+    <tr><td class="mono">fornecedor.cpf_cnpj</td><td>Obrigatório (com ou sem máscara). Deve ser o mesmo CNPJ do cadastro do fornecedor na SA2</td></tr>
+    <tr><td class="mono">fornecedor.codigo / loja</td><td>Opcionais. Se um deles não vier, a API localiza o fornecedor na SA2 pelo CNPJ (respeitando o código ou a loja que vier) e grava em <code>ZE7_FORNEC</code>/<code>ZE7_LOJA</code> antes da gravação. Recusado se não houver fornecedor ativo ou se houver mais de um ativo com o CNPJ. Informados, devem existir na SA2, não estar bloqueados e ser do mesmo CNPJ</td></tr>
+    <tr><td class="mono">documento.numero</td><td>Obrigatório. Só dígitos é completado com zeros à esquerda (<code>1234</code> → <code>000001234</code>). O documento não pode existir na SF1</td></tr>
+    <tr><td class="mono">documento.especie</td><td>Obrigatória</td></tr>
+    <tr><td class="mono">documento.emissao</td><td>DD/MM/AAAA, não pode ser futura</td></tr>
+    <tr><td class="mono">documento.chave_acesso</td><td>44 caracteres, quando informada</td></tr>
+    <tr><td class="mono">documento.condicao_pagamento</td><td>Existente na SE4. Obrigatória se alguma TES gera duplicata</td></tr>
+    <tr><td class="mono">documento.natureza</td><td>Existente na SED, quando informada. Usada só no documento classificado</td></tr>
+    <tr><td class="mono">itens[].produto</td><td>Obrigatório, existente na SB1 e não bloqueado</td></tr>
+    <tr><td class="mono">itens[].quantidade / valor_unitario</td><td>Maiores que zero</td></tr>
+    <tr><td class="mono">itens[].tes</td><td>Existente na SF4, de entrada e não bloqueada. Em todos os itens ou em nenhum</td></tr>
+    <tr><td class="mono">itens[].pedido / item_pedido</td><td>Informar os dois juntos</td></tr>
+    <tr><td class="mono">itens[].centro_custo</td><td>Existente na CTT, quando informado</td></tr>
+  </table>
+  <p>As demais regras (pedido de compra, armazém, lote, período fechado, impostos) são validadas pelo próprio ExecAuto.</p>
+</section>
+
+<section id="processamento">
+  <h2>Como é processado</h2>
+  <ol class="flow">
+    <li><b>API:</b> valida o JSON, a filial, o CNPJ e o número da nota.</li>
+    <li><b>API:</b> recusa se a mesma nota já está aguardando ou gerada; senão gera o próximo <code>numctrl</code> (<code>NF-</code>) da filial. Cada envio é um registro novo.</li>
+    <li><b>API:</b> sem código ou loja, localiza o fornecedor na SA2 pelo CNPJ.</li>
+    <li><b>API:</b> valida os dados. Se houver recusa, grava com <code>ZE7_STATUS = 4</code> e responde <b>400</b>.</li>
+    <li><b>API:</b> grava ZE7 e ZE8 em uma transação, com <code>ZE7_STATUS = 1</code>, e responde <b>201</b>. A nota ainda não existe.</li>
+    <li><b><code>U_CICOMW02</code> (chamada separada):</b> sem parâmetro processa todos os documentos com status 1 da filial corrente; com <code>U_CICOMW02(numctrl)</code> processa só aquele.</li>
+    <li>Executa o ExecAuto na filial de destino. Sucesso: <code>ZE7_STATUS = 2</code>, gravado na mesma transação da nota. Erro: nota desfeita, <code>ZE7_STATUS = 3</code> e o erro resumido em <code>ZE7_MSGERR</code> (até 254 caracteres). O log completo do ExecAuto fica no <code>console.log</code>, com a tag <code>[CICOMW02]</code>.</li>
+  </ol>
+  <div class="note"><b>Reprocessamento:</b> corrija o motivo e reenvie o JSON: o reenvio ganha um <code>numctrl</code> novo e o registro com erro continua na ZE7 com seu status e <code>ZE7_MSGERR</code>, como histórico. Também é possível volte <code>ZE7_STATUS</code> para <code>1</code> e execute a <code>U_CICOMW02</code> novamente.</div>
+  <div class="alert">Com TES, a nota é incluída já classificada em um único passo. Se a classificação falhar, <b>nenhuma pré-nota fica gravada</b>.</div>
+</section>
+
+<section id="respostas">
+  <h2>Respostas</h2>
+  <table>
+    <tr><th>HTTP</th><th>Caso</th><th>Corpo</th></tr>
+    <tr><td><span class="badge s2">201</span></td><td>Documento recebido (gravado com status 1)</td><td class="mono">{"Codigo":"201","Mensagem":"Documento recebido com sucesso, numero de controle: NF-000001",<br>"numctrl":"NF-000001"}</td></tr>
+    <tr><td><span class="badge s4">400</span></td><td>Já recebido ou recusado na validação</td><td class="mono">{"errorCode":400,"errorMessage":"&lt;motivo&gt;"}</td></tr>
+    <tr><td><span class="badge s4">401</span></td><td>Credencial inválida (REST do Protheus)</td><td>—</td></tr>
+    <tr><td><span class="badge s5">500</span></td><td>Erro ao gravar ZE7/ZE8</td><td class="mono">{"errorCode":500,"errorMessage":"Falha ao gravar documento: ..."}</td></tr>
+  </table>
+  <div class="note">O resultado da geração (pré-nota, documento classificado ou erro do ExecAuto) não volta nesta resposta: consulte <code>ZE7_STATUS</code>, <code>ZE7_CLASSI</code> e <code>ZE7_MSGERR</code> depois da execução da <code>U_CICOMW02</code>.</div>
+</section>
+
+<section id="ze7">
+  <h2>Tabela ZE7 — CABEÇALHO DO PRÉ NOTA E CLASSI</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Ord.</th><th class="mono">Campo</th><th>Tipo</th><th>Tam.</th><th>Dec.</th><th>Título</th><th>Descrição</th><th>Origem</th></tr>
+    <tr><td>01</td><td class="mono">ZE7_FILIAL</td><td>C</td><td class="num">6</td><td class="num">0</td><td>Filial</td><td>Filial do Sistema</td><td>Filial do JSON (<code>filial</code>)</td></tr>
+    <tr><td>02</td><td class="mono">ZE7_NUMCTR</td><td>C</td><td class="num">50</td><td class="num">0</td><td>Num Controle</td><td>Numero de controle (NF-000001, sequencial por filial)</td><td>Gerado pela API</td></tr>
+    <tr><td>03</td><td class="mono">ZE7_FILDES</td><td>C</td><td class="num">6</td><td class="num">0</td><td>Filial Doc.</td><td>Filial de destino do documento</td><td><code>filial</code></td></tr>
+    <tr><td>04</td><td class="mono">ZE7_CGC</td><td>C</td><td class="num">14</td><td class="num">0</td><td>CNPJ Fornec.</td><td>CPF/CNPJ do fornecedor (= A2_CGC)</td><td><code>fornecedor.cpf_cnpj</code></td></tr>
+    <tr><td>05</td><td class="mono">ZE7_FORNEC</td><td>C</td><td class="num">6</td><td class="num">0</td><td>Fornecedor</td><td>Codigo do fornecedor (= F1_FORNECE)</td><td><code>fornecedor.codigo</code> ou SA2 pelo CNPJ</td></tr>
+    <tr><td>06</td><td class="mono">ZE7_LOJA</td><td>C</td><td class="num">2</td><td class="num">0</td><td>Loja</td><td>Loja do fornecedor (= F1_LOJA)</td><td><code>fornecedor.loja</code> ou SA2 pelo CNPJ</td></tr>
+    <tr><td>07</td><td class="mono">ZE7_DOC</td><td>C</td><td class="num">9</td><td class="num">0</td><td>Documento</td><td>Numero do documento (= F1_DOC)</td><td><code>documento.numero</code></td></tr>
+    <tr><td>08</td><td class="mono">ZE7_SERIE</td><td>C</td><td class="num">3</td><td class="num">0</td><td>Serie</td><td>Serie do documento (= F1_SERIE)</td><td><code>documento.serie</code></td></tr>
+    <tr><td>09</td><td class="mono">ZE7_ESPECI</td><td>C</td><td class="num">5</td><td class="num">0</td><td>Especie</td><td>Especie do documento (= F1_ESPECIE)</td><td><code>documento.especie</code></td></tr>
+    <tr><td>10</td><td class="mono">ZE7_EMISSA</td><td>D</td><td class="num">8</td><td class="num">0</td><td>Emissao</td><td>Data de emissao</td><td><code>documento.emissao</code></td></tr>
+    <tr><td>11</td><td class="mono">ZE7_CHVNFE</td><td>C</td><td class="num">44</td><td class="num">0</td><td>Chave NFe</td><td>Chave de acesso (= F1_CHVNFE)</td><td><code>documento.chave_acesso</code></td></tr>
+    <tr><td>12</td><td class="mono">ZE7_CONDPG</td><td>C</td><td class="num">3</td><td class="num">0</td><td>Cond. Pagto</td><td>Condicao de pagamento (= F1_COND)</td><td><code>documento.condicao_pagamento</code></td></tr>
+    <tr><td>13</td><td class="mono">ZE7_NATURE</td><td>C</td><td class="num">10</td><td class="num">0</td><td>Natureza</td><td>Natureza financeira (= E2_NATUREZ)</td><td><code>documento.natureza</code></td></tr>
+    <tr><td>14</td><td class="mono">ZE7_FRETE</td><td>N</td><td class="num">15</td><td class="num">2</td><td>Frete</td><td>Valor do frete (= F1_FRETE)</td><td><code>documento.frete</code></td></tr>
+    <tr><td>15</td><td class="mono">ZE7_SEGURO</td><td>N</td><td class="num">15</td><td class="num">2</td><td>Seguro</td><td>Valor do seguro (= F1_SEGURO)</td><td><code>documento.seguro</code></td></tr>
+    <tr><td>16</td><td class="mono">ZE7_DESPES</td><td>N</td><td class="num">15</td><td class="num">2</td><td>Despesas</td><td>Despesas acessorias (= F1_DESPESA)</td><td><code>documento.despesa</code></td></tr>
+    <tr><td>17</td><td class="mono">ZE7_CLASSI</td><td>C</td><td class="num">1</td><td class="num">0</td><td>Classificado</td><td>S=Sim;N=Nao</td><td>Resultado do ExecAuto</td></tr>
+    <tr><td>18</td><td class="mono">ZE7_STATUS</td><td>C</td><td class="num">1</td><td class="num">0</td><td>Status</td><td>1=Recebido;2=Processado;3=Erro;4=Recusado</td><td>API / processamento</td></tr>
+    <tr><td>19</td><td class="mono">ZE7_MSGERR</td><td>C</td><td class="num">254</td><td class="num">0</td><td>Msg Erro</td><td>Motivo da recusa ou log do ExecAuto</td><td>API / processamento</td></tr>
+    <tr><td>20</td><td class="mono">ZE7_DTINC</td><td>D</td><td class="num">8</td><td class="num">0</td><td>Dt Inclusao</td><td>Data do recebimento</td><td>Sistema</td></tr>
+    <tr><td>21</td><td class="mono">ZE7_HRINC</td><td>C</td><td class="num">8</td><td class="num">0</td><td>Hr Inclusao</td><td>Hora do recebimento</td><td>Sistema</td></tr>
+    <tr><td>22</td><td class="mono">ZE7_DTPROC</td><td>D</td><td class="num">8</td><td class="num">0</td><td>Dt Process.</td><td>Data do processamento</td><td>Sistema</td></tr>
+    <tr><td>23</td><td class="mono">ZE7_HRPROC</td><td>C</td><td class="num">8</td><td class="num">0</td><td>Hr Process.</td><td>Hora do processamento</td><td>Sistema</td></tr>
+  </table>
+  </div>
+  <div class="note">Crie ZE7 e ZE8 como <b>exclusivas</b>: a API grava cada documento com <code>ZE7_FILIAL</code> = filial informada no JSON. A <code>U_CICOMW02</code> processa só os documentos da filial em que for executada; no schedule, cadastre um agendamento por filial. Os campos caractere com "=" na descrição devem ter o mesmo tamanho do campo padrão no ambiente. Os numéricos usam tamanho 15 com 2 decimais.</div>
+</section>
+
+<section id="ze8">
+  <h2>Tabela ZE8 — ITENS DO PRÉ NOTA E CLASSIFICA</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Ord.</th><th class="mono">Campo</th><th>Tipo</th><th>Tam.</th><th>Dec.</th><th>Título</th><th>Descrição</th><th>Origem</th></tr>
+    <tr><td>01</td><td class="mono">ZE8_FILIAL</td><td>C</td><td class="num">6</td><td class="num">0</td><td>Filial</td><td>Filial do Sistema</td><td>Filial do JSON (<code>filial</code>)</td></tr>
+    <tr><td>02</td><td class="mono">ZE8_NUMCTR</td><td>C</td><td class="num">50</td><td class="num">0</td><td>Num Controle</td><td>Numero de controle (= ZE7_NUMCTR)</td><td>Gerado pela API</td></tr>
+    <tr><td>03</td><td class="mono">ZE8_ITEM</td><td>C</td><td class="num">4</td><td class="num">0</td><td>Item</td><td>Sequencia do item (0001)</td><td>Sistema</td></tr>
+    <tr><td>04</td><td class="mono">ZE8_PRODUT</td><td>C</td><td class="num">15</td><td class="num">0</td><td>Produto</td><td>Codigo do produto (= D1_COD)</td><td><code>itens[].produto</code></td></tr>
+    <tr><td>05</td><td class="mono">ZE8_QUANT</td><td>N</td><td class="num">15</td><td class="num">2</td><td>Quantidade</td><td>Quantidade (= D1_QUANT)</td><td><code>itens[].quantidade</code></td></tr>
+    <tr><td>06</td><td class="mono">ZE8_VUNIT</td><td>N</td><td class="num">15</td><td class="num">2</td><td>Vlr Unitario</td><td>Valor unitario (= D1_VUNIT)</td><td><code>itens[].valor_unitario</code></td></tr>
+    <tr><td>07</td><td class="mono">ZE8_TOTAL</td><td>N</td><td class="num">15</td><td class="num">2</td><td>Vlr Total</td><td>Total do item (= D1_TOTAL). Nao informado: quantidade x unitario</td><td><code>itens[].valor_total</code></td></tr>
+    <tr><td>08</td><td class="mono">ZE8_VLDESC</td><td>N</td><td class="num">15</td><td class="num">2</td><td>Desconto</td><td>Valor do desconto (= D1_VALDESC)</td><td><code>itens[].valor_desconto</code></td></tr>
+    <tr><td>09</td><td class="mono">ZE8_TES</td><td>C</td><td class="num">3</td><td class="num">0</td><td>TES</td><td>Tipo de entrada (= D1_TES)</td><td><code>itens[].tes</code></td></tr>
+    <tr><td>10</td><td class="mono">ZE8_LOCAL</td><td>C</td><td class="num">2</td><td class="num">0</td><td>Armazem</td><td>Armazem (= D1_LOCAL)</td><td><code>itens[].armazem</code></td></tr>
+    <tr><td>11</td><td class="mono">ZE8_PEDIDO</td><td>C</td><td class="num">6</td><td class="num">0</td><td>Pedido</td><td>Pedido de compra (= D1_PEDIDO)</td><td><code>itens[].pedido</code></td></tr>
+    <tr><td>12</td><td class="mono">ZE8_ITEMPC</td><td>C</td><td class="num">4</td><td class="num">0</td><td>Item Pedido</td><td>Item do pedido (= D1_ITEMPC)</td><td><code>itens[].item_pedido</code></td></tr>
+    <tr><td>13</td><td class="mono">ZE8_CCUSTO</td><td>C</td><td class="num">9</td><td class="num">0</td><td>C. Custo</td><td>Centro de custo (= D1_CC)</td><td><code>itens[].centro_custo</code></td></tr>
+    <tr><td>14</td><td class="mono">ZE8_CONTA</td><td>C</td><td class="num">20</td><td class="num">0</td><td>Cta Contabil</td><td>Conta contabil (= D1_CONTA)</td><td><code>itens[].conta_contabil</code></td></tr>
+    <tr><td>15</td><td class="mono">ZE8_LOTE</td><td>C</td><td class="num">10</td><td class="num">0</td><td>Lote</td><td>Lote (= D1_LOTECTL)</td><td><code>itens[].lote</code></td></tr>
+    <tr><td>16</td><td class="mono">ZE8_DTVALI</td><td>D</td><td class="num">8</td><td class="num">0</td><td>Valid. Lote</td><td>Validade do lote (= D1_DTVALID)</td><td><code>itens[].validade_lote</code></td></tr>
+  </table>
+  </div>
+</section>
+
+<section id="indices">
+  <h2>Índices (SIX)</h2>
+  <table>
+    <tr><th>Tabela</th><th>Ordem</th><th>Chave</th><th>Uso</th></tr>
+    <tr><td class="mono">ZE7</td><td>1</td><td class="mono">ZE7_FILIAL+ZE7_NUMCTR</td><td>Duplicidade e processamento (obrigatório)</td></tr>
+    <tr><td class="mono">ZE7</td><td>2</td><td class="mono">ZE7_FILIAL+ZE7_STATUS+DTOS(ZE7_DTINC)</td><td>Leitura dos pendentes (obrigatório)</td></tr>
+    <tr><td class="mono">ZE8</td><td>1</td><td class="mono">ZE8_FILIAL+ZE8_NUMCTR+ZE8_ITEM</td><td>Itens do documento (obrigatório)</td></tr>
+  </table>
+</section>
+
+<section id="teste">
+  <h2>Teste no Postman</h2>
+  <ol class="flow">
+    <li>Método <b>POST</b>, URL <code>https://escritorio135422.protheus.cloudtotvs.com.br:4050/rest/PRENOTA</code>, <i>Basic Auth</i>, Body <i>raw → JSON</i>.</li>
+    <li>Envie sem <code>tes</code>: <b>201</b> "Documento recebido…" com o <code>numctrl</code> gerado (<code>NF-000001</code>…). Confira a ZE7 com <code>ZE7_STATUS = 1</code>.</li>
+    <li>Execute <code>U_CICOMW02</code>: <code>ZE7_STATUS = 2</code>, <code>ZE7_CLASSI = N</code>. Confira a pré-nota no MATA140.</li>
+    <li>Envie outra nota (outro <code>documento.numero</code>), com <code>tes</code>, e execute <code>U_CICOMW02</code>: <code>ZE7_CLASSI = S</code>. Confira o documento e o título na SE2.</li>
+    <li>Envie sem <code>codigo</code> e <code>loja</code>, só com <code>cpf_cnpj</code>: <b>201</b> e o fornecedor já gravado em <code>ZE7_FORNEC</code>/<code>ZE7_LOJA</code>.</li>
+    <li>Repita um envio já processado: <b>400</b> "Documento ja recebido e gerado no Protheus…". Repita um ainda não processado: <b>400</b> "aguardando processamento".</li>
+    <li>Envie com um produto inexistente: <b>400</b> e <code>ZE7_STATUS = 4</code>. Corrija e reenvie a mesma nota: <b>201</b> com um <code>numctrl</code> novo; o registro recusado continua na ZE7 com status 4.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>
